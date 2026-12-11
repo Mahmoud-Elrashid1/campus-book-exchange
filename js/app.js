@@ -35,13 +35,22 @@ const date = (value) =>
     year: "numeric",
   }).format(new Date(value));
 
-const current = () => JSON.parse(localStorage.getItem("cbe-user") || "null");
+let sessionUser = null;
+let sessionReady = false;
+
+const current = () => sessionUser;
 
 function setUser(user) {
-  if (user) {
-    localStorage.setItem("cbe-user", JSON.stringify(user));
-  } else {
-    localStorage.removeItem("cbe-user");
+  sessionUser = user || null;
+}
+
+async function signOut() {
+  try {
+    await api.signOut();
+    setUser(null);
+    go("");
+  } catch (error) {
+    window.alert(error.message || "Could not sign out. Please try again.");
   }
 }
 
@@ -67,38 +76,13 @@ function header() {
   return `<header class="site-head"><a class="brand" href="${url("")}" aria-label="Campus Book Exchange home"><span class="bookmark">${icon("bookmark")}</span><span>Campus Book<br><b>Exchange</b></span></a><form class="header-search" id="quick-search"><label class="sr-only" for="q-head">Search books</label>${icon("search")}<input id="q-head" name="q" placeholder="Find a book, author, ISBN…"><button aria-label="Search">↵</button></form><button class="mobile-search" id="mobile-search" aria-label="Open search" aria-expanded="false">${icon("search")}</button><button class="mobile-menu" id="mobile-menu" aria-label="Open navigation" aria-expanded="false">☰</button><nav class="main-nav" id="main-nav" aria-label="Main navigation"><a href="${url("")}">Browse</a>${!u ? `<a href="${url("signin")}">Sign in</a>` : ""}${u?.role === "student" ? `<a href="${url("my-listings")}">My shelf</a><a href="${url("inbox")}">Inbox</a><a href="${url("profile")}">Profile</a><button class="mobile-nav-signout" id="mobile-signout">Sign out</button>` : ""}${u?.role === "admin" ? `<a href="${url("admin")}">Desk</a><a href="${url("admin/listings")}">Catalog</a><a href="${url("admin/accounts")}">Accounts</a><a href="${url("admin/inquiries")}">Inquiries</a><button class="mobile-nav-signout" id="mobile-signout">Sign out</button>` : ""}</nav><div class="head-actions">${u ? `<a class="account-link" href="${url(u.role === "admin" ? "admin" : "profile")}">${esc(u.name.split(" ")[0])} <span>⌄</span></a><button class="text-button" id="signout">Sign out</button>` : `<a class="text-button" href="${url("signin")}">Sign in</a><a class="button small" href="${url("register")}">Join the shelf ${icon("arrow")}</a>`}</div></header>`;
 }
 function footer() {
-  return `<footer class="site-foot"><div class="foot-brand">${icon("bookmark")}<span>Books find<br>new readers.</span></div><p>A student-powered shelf for good books and fresh starts.</p><label class="demo-switch" for="demo-role">Preview as <select id="demo-role" aria-label="Preview the site as a demo role"><option value="visitor">Visitor</option><option value="student">Student</option><option value="admin">Admin</option></select></label><small>Campus Book Exchange · A student-powered shelf</small></footer>`;
+  return `<footer class="site-foot"><div class="foot-brand">${icon("bookmark")}<span>Books find<br>new readers.</span></div><p>A student-powered shelf for good books and fresh starts.</p><small>Campus Book Exchange · A student-powered shelf</small></footer>`;
 }
 function shell(content, admin = false) {
   document.body.classList.toggle("admin-mode", admin);
   app.innerHTML = `<div class="site-shell ${admin ? "admin-shell" : ""}">${header()}<main id="main-content">${content}</main>${footer()}</div>`;
-  const user = current();
-  const roleSelect = document.querySelector("#demo-role");
-  roleSelect.value = user?.role || "visitor";
-  roleSelect.addEventListener("change", async () => {
-    const role = roleSelect.value;
-    if (role === "visitor") {
-      setUser(null);
-      go("");
-      return;
-    }
-    const accounts = await api.getAccounts();
-    const demoUser = accounts.find((account) =>
-      role === "admin"
-        ? account.role === "admin"
-        : account.role === "student" && account.status === "Active",
-    );
-    setUser(demoUser);
-    go(role === "admin" ? "admin" : "");
-  });
-  document.querySelector("#signout")?.addEventListener("click", () => {
-    setUser(null);
-    go("");
-  });
-  document.querySelector("#mobile-signout")?.addEventListener("click", () => {
-    setUser(null);
-    go("");
-  });
+  document.querySelector("#signout")?.addEventListener("click", signOut);
+  document.querySelector("#mobile-signout")?.addEventListener("click", signOut);
   document.querySelector("#quick-search")?.addEventListener("submit", (e) => {
     e.preventDefault();
     go(`?q=${encodeURIComponent(e.currentTarget.q.value)}`);
@@ -275,7 +259,7 @@ function formField(label, name, type = "text", opts = {}) {
 function authPage(kind) {
   const register = kind === "register";
   shell(
-    `<section class="form-page"><div class="form-illustration"><div class="mini-card"><span>FILED UNDER</span><b>FRESH<br>STARTS</b><small>GOOD BOOKS, GOOD COMPANY</small></div><p>Pass it on.<br><em>Pay it forward.</em></p><span class="form-spark">✳</span></div><div class="form-panel">${pageTitle(register ? "JOIN THE SHELF" : "WELCOME BACK", register ? "Make room for a good read." : "Pick up where you left off.", register ? "Create a student account to list books and message sellers." : "Sign in to your campus bookshelf.")}<form id="auth-form" novalidate>${register ? formField("Full name", "name", "text", { required: true, autocomplete: "name" }) : ""}${formField("Email address", "email", "email", { required: true, autocomplete: "email", placeholder: "you@campus.edu" })}${register ? formField("Phone number", "phone", "tel", { required: true, autocomplete: "tel", placeholder: "01X XXX XXXX" }) : ""}${formField("Password", "password", "password", { required: true, autocomplete: register ? "new-password" : "current-password", toggle: true })}<p class="form-error" id="form-error" aria-live="polite"></p><button type="submit" class="button form-submit">${register ? "Create account" : "Sign in"} ${icon("arrow")}</button></form><p class="form-switch">${register ? "Already on the shelf?" : "New to the exchange?"} <a href="${url(register ? "signin" : "register")}">${register ? "Sign in" : "Create an account"}</a></p><div class="demo-hint"><b>Demo note</b> Sign in with a seeded account email and any password of 6+ characters. Use the footer role switcher to preview Visitor, Student, and Admin screens.</div></div></section>`,
+    `<section class="form-page"><div class="form-illustration"><div class="mini-card"><span>FILED UNDER</span><b>FRESH<br>STARTS</b><small>GOOD BOOKS, GOOD COMPANY</small></div><p>Pass it on.<br><em>Pay it forward.</em></p><span class="form-spark">✳</span></div><div class="form-panel">${pageTitle(register ? "JOIN THE SHELF" : "WELCOME BACK", register ? "Make room for a good read." : "Pick up where you left off.", register ? "Create a student account to list books and message sellers." : "Sign in to your campus bookshelf.")}<form id="auth-form" novalidate>${register ? formField("Full name", "name", "text", { required: true, autocomplete: "name" }) : ""}${formField("Email address", "email", "email", { required: true, autocomplete: "email", placeholder: "you@campus.edu" })}${register ? formField("Phone number", "phone", "tel", { required: true, autocomplete: "tel", placeholder: "01X XXX XXXX" }) : ""}${formField("Password", "password", "password", { required: true, autocomplete: register ? "new-password" : "current-password", toggle: true })}<p class="form-error" id="form-error" aria-live="polite"></p><button type="submit" class="button form-submit">${register ? "Create account" : "Sign in"} ${icon("arrow")}</button></form><p class="form-switch">${register ? "Already on the shelf?" : "New to the exchange?"} <a href="${url(register ? "signin" : "register")}">${register ? "Sign in" : "Create an account"}</a></p><div class="demo-hint">${register ? "Use a password with at least 8 characters." : "Use the password for your campus account."}</div></div></section>`,
   );
   document.querySelector(".show-password").onclick = (e) => {
     const input = document.querySelector("#password"),
@@ -298,15 +282,15 @@ function authPage(kind) {
     if (register && d.name.trim().length < 2)
       f.querySelector('[data-error="name"]').textContent =
         "Enter your full name.";
-    if (register && !/^\+?[\d\s()-]{8,}$/.test(d.phone))
+    if (register && !/^[+()\d\s.-]{7,40}$/.test(d.phone.trim()))
       f.querySelector('[data-error="phone"]').textContent =
         "Enter a valid phone number.";
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(d.email))
       f.querySelector('[data-error="email"]').textContent =
         "Enter a valid email address.";
-    if (d.password.length < 6)
+    if (register && d.password.length < 8)
       f.querySelector('[data-error="password"]').textContent =
-        "Use at least 6 characters.";
+        "Use at least 8 characters.";
     if (f.querySelector(".field-error:not(:empty)")) return;
     btn.disabled = true;
     btn.textContent = register ? "Creating account…" : "Signing in…";
@@ -317,7 +301,12 @@ function authPage(kind) {
       setUser(u);
       go(u.role === "admin" ? "admin" : "");
     } catch (ex) {
-      err.textContent = ex.message;
+      const fieldErrors = ex.fields || {};
+      for (const [field, message] of Object.entries(fieldErrors)) {
+        const errorElement = f.querySelector(`[data-error="${field}"]`);
+        if (errorElement) errorElement.textContent = message;
+      }
+      if (!Object.keys(fieldErrors).length) err.textContent = ex.message;
     } finally {
       btn.disabled = false;
       btn.innerHTML = `${register ? "Create account" : "Sign in"} ${icon("arrow")}`;
@@ -723,5 +712,22 @@ async function dispatch() {
 
   return notFound();
 }
-window.addEventListener("hashchange", () => dispatch());
-dispatch();
+window.addEventListener("hashchange", () => {
+  if (sessionReady) dispatch();
+});
+
+async function initializeSession() {
+  try {
+    setUser(await api.getCurrentSession());
+  } catch (error) {
+    setUser(null);
+    if (error.status !== 401) {
+      console.error("Could not restore the sign-in session:", error.message);
+    }
+  } finally {
+    sessionReady = true;
+    dispatch();
+  }
+}
+
+initializeSession();

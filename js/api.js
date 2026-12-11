@@ -3,6 +3,29 @@ const wait = (value) =>
   new Promise((resolve) =>
     setTimeout(() => resolve(structuredClone(value)), 380),
   );
+
+async function authRequest(path, { method = "GET", body } = {}) {
+  const response = await fetch(`/api/auth${path}`, {
+    method,
+    credentials: "same-origin",
+    headers: body === undefined ? {} : { "Content-Type": "application/json" },
+    body: body === undefined ? undefined : JSON.stringify(body),
+  });
+  const result = await response.json().catch(() => ({}));
+
+  if (!response.ok) {
+    const error = new Error(
+      result.error?.message || "The authentication request failed.",
+    );
+    error.code = result.error?.code;
+    error.fields = result.error?.fields || {};
+    error.status = response.status;
+    throw error;
+  }
+
+  return result.data;
+}
+
 let listings = structuredClone(initialListings);
 let accounts = structuredClone(initialAccounts);
 let inquiries = structuredClone(initialInquiries);
@@ -72,8 +95,13 @@ export const api = {
     if (actor.role !== "admin" && data.status) {
       if (!["Available", "Sold", "Hidden"].includes(data.status))
         throw Error("Choose a valid listing status.");
-      if (["Pending approval", "Declined"].includes(row.status) && data.status !== row.status)
-        throw Error("This listing must be approved before it can become available.");
+      if (
+        ["Pending approval", "Declined"].includes(row.status) &&
+        data.status !== row.status
+      )
+        throw Error(
+          "This listing must be approved before it can become available.",
+        );
     }
     const contentChanged = Object.keys(data).some((key) => key !== "status");
     Object.assign(row, data);
@@ -98,39 +126,22 @@ export const api = {
   },
 
   async register(data) {
-    await wait(null);
-
-    if (
-      accounts.some((x) => x.email.toLowerCase() === data.email.toLowerCase())
-    )
-      throw Error("This email is already registered.");
-
-    const row = {
-      ...data,
-      id: `u${nextAccount++}`,
-      role: "student",
-      status: "Active",
-    };
-
-    accounts.push(row);
-    return structuredClone(row);
+    return authRequest("/register", { method: "POST", body: data });
   },
 
   async signIn(email, password) {
-    await wait(null);
-    const row = accounts.find(
-      (x) => x.email.toLowerCase() === email.toLowerCase(),
-    );
+    return authRequest("/sign-in", {
+      method: "POST",
+      body: { email, password },
+    });
+  },
 
-    if (!row || password.length < 6)
-      throw Error("Email or password is incorrect.");
+  async signOut() {
+    return authRequest("/sign-out", { method: "POST" });
+  },
 
-    if (row.status === "Suspended")
-      throw Error(
-        "This account is suspended. Please contact the library desk.",
-      );
-
-    return structuredClone(row);
+  async getCurrentSession() {
+    return authRequest("/me");
   },
 
   async updateProfile(id, data) {
