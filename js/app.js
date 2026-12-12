@@ -136,9 +136,10 @@ async function catalog() {
     min: "",
     max: "",
     sort: "newest",
+    page: 1,
   };
   shell(
-    `${hero()}<section class="catalog-section" id="catalog"><div class="section-heading"><div><p class="eyebrow">THE OPEN SHELF <span class="eyebrow-mark">✳</span></p><h2>Find your next <em>read.</em></h2></div><p class="section-aside">Every book has a story.<br>Here’s where its next one starts.</p></div><div class="catalog-tools"><div class="result-count" id="result-count" aria-live="polite">Checking the shelves…</div><div class="tool-right">${filtersMarkup()}<label class="sort-label">Sort <select id="sort-select"><option value="newest">Newest first</option><option value="price-low">Price: low to high</option><option value="price-high">Price: high to low</option></select></label></div></div><div class="active-search" id="active-search"></div><div class="book-grid" id="book-grid" aria-live="polite"></div></section>`,
+    `${hero()}<section class="catalog-section" id="catalog"><div class="section-heading"><div><p class="eyebrow">THE OPEN SHELF <span class="eyebrow-mark">✳</span></p><h2>Find your next <em>read.</em></h2></div><p class="section-aside">Every book has a story.<br>Here’s where its next one starts.</p></div><div class="catalog-tools"><div class="result-count" id="result-count" aria-live="polite">Checking the shelves…</div><div class="tool-right">${filtersMarkup()}<label class="sort-label">Sort <select id="sort-select"><option value="newest">Newest first</option><option value="price-low">Price: low to high</option><option value="price-high">Price: high to low</option><option value="oldest">Oldest first</option><option value="title-asc">Title: A to Z</option><option value="title-desc">Title: Z to A</option></select></label></div></div><div class="active-search" id="active-search"></div><div class="book-grid" id="book-grid" aria-live="polite"></div><div class="load-more" id="load-more"></div></section>`,
   );
   const heroForm = document.querySelector("#hero-search"),
     headForm = document.querySelector("#quick-search"),
@@ -147,14 +148,32 @@ async function catalog() {
     heroForm.q.value = state.query;
     document.querySelector("#q-head").value = state.query;
   }
-  const update = async () => {
-    const f = await api.getListings(state);
-    document.querySelector("#result-count").textContent =
-      `${f.length} ${f.length === 1 ? "book" : "books"} on the shelf`;
+  const update = async (append = false) => {
+    if (!append) state.page = 1;
+    const countEl = document.querySelector("#result-count");
+    let result;
+    try {
+      result = await api.getCatalog(state);
+    } catch (error) {
+      if (append) state.page -= 1;
+      countEl.textContent = error.fields?.min
+        ? error.fields.min
+        : error.message || "Could not load the shelf. Try again.";
+      return;
+    }
+    const { books: f, meta } = result;
+    countEl.textContent = `${meta.total} ${meta.total === 1 ? "book" : "books"} on the shelf`;
     document.querySelector("#active-search").innerHTML = state.query
       ? `<span>Searching for “${esc(state.query)}”</span><button class="text-button clear-query">Clear search ×</button>`
       : "";
-    document.querySelector("#book-grid").innerHTML = f.length
+    const grid = document.querySelector("#book-grid");
+    if (append) {
+      const offset = grid.children.length;
+      grid.insertAdjacentHTML(
+        "beforeend",
+        f.map((b, i) => card(b, offset + i)).join(""),
+      );
+    } else grid.innerHTML = f.length
       ? f.map(card).join("")
       : `<div class="empty-state"><span class="empty-doodle">⌕</span><h3>No books on this shelf yet.</h3><p>Try fewer filters, or give the search another go.</p><button class="button clear-all">Clear filters</button></div>`;
     document.querySelectorAll(".clear-query,.clear-all,.clear-filters").forEach(
@@ -174,6 +193,15 @@ async function catalog() {
           update();
         }),
     );
+    const more = document.querySelector("#load-more");
+    more.innerHTML = meta.hasMore
+      ? `<button type="button" class="button load-more-button">Show more books</button>`
+      : "";
+    if (meta.hasMore)
+      more.querySelector("button").onclick = () => {
+        state.page += 1;
+        update(true);
+      };
   };
   heroForm.onsubmit = (e) => {
     e.preventDefault();
@@ -203,10 +231,10 @@ function pageTitle(kicker, title, desc = "") {
   return `<div class="page-title"><p class="eyebrow">${esc(kicker)}</p><h1>${title}</h1>${desc ? `<p>${desc}</p>` : ""}</div>`;
 }
 async function details(id) {
-  const b = await api.getListing(id),
+  const b = await api.getCatalogBook(id),
     u = current();
   if (!b) return notFound();
-  const owner = (await api.getAccounts()).find((x) => x.id === b.ownerId);
+  const owner = b.seller;
   shell(
     `<section class="detail-page"><a class="back-link" href="${url("")}">← Back to the shelf</a><div class="detail-layout">${placeholder(b)}<article class="detail-copy"><div class="detail-top">${stamp(b.status)}<span class="condition-stamp">${esc(b.condition)}</span></div><p class="detail-course">${esc(b.course)} &nbsp;·&nbsp; ${esc(b.isbn || "ISBN not listed")}</p><h1>${esc(b.title)}</h1><p class="detail-author">by ${esc(b.author || "Author unknown")}</p><p class="detail-price">${esc(money(b.price))}</p><p class="detail-description">${esc(b.description)}</p><div class="seller-card"><span class="seller-mark">${
       owner?.avatar

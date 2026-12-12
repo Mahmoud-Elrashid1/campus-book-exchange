@@ -1,5 +1,6 @@
 import express from "express";
 import authRoutes from "./routes/auth.routes.js";
+import catalogRoutes from "./routes/catalog.routes.js";
 import uploadsRoutes from "./routes/uploads.routes.js";
 import { requireAuth } from "./middleware/requireAuth.js";
 import { sessionMiddleware } from "./config/session.js";
@@ -16,6 +17,7 @@ app.get("/api/health", (_req, res) => {
 });
 
 app.use("/api/auth", authRoutes);
+app.use("/api/catalog", catalogRoutes);
 app.use("/api/uploads", requireAuth, uploadsRoutes);
 
 app.use("/api", (_req, res) => {
