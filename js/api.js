@@ -26,6 +26,30 @@ async function authRequest(path, { method = "GET", body } = {}) {
   return result.data;
 }
 
+async function catalogRequest(path = "", params = {}) {
+  const search = new URLSearchParams();
+  for (const [key, value] of Object.entries(params)) {
+    if (value !== "" && value != null) search.set(key, value);
+  }
+  const suffix = search.size ? `?${search}` : "";
+  const response = await fetch(`/api/catalog${path}${suffix}`, {
+    credentials: "same-origin",
+  });
+  const result = await response.json().catch(() => ({}));
+
+  if (!response.ok) {
+    const error = new Error(
+      result.error?.message || "The catalog request failed.",
+    );
+    error.code = result.error?.code;
+    error.fields = result.error?.fields || {};
+    error.status = response.status;
+    throw error;
+  }
+
+  return result;
+}
+
 let listings = structuredClone(initialListings);
 let accounts = structuredClone(initialAccounts);
 let inquiries = structuredClone(initialInquiries);
@@ -34,6 +58,26 @@ let nextListing = 21,
   nextAccount = 10;
 
 export const api = {
+  // Public catalog (real API): browse, search, filter, sort, paginate.
+  async getCatalog(filters = {}) {
+    const { data, meta } = await catalogRequest("", filters);
+    return { books: data, meta };
+  },
+
+  async getCatalogFilters() {
+    return (await catalogRequest("/filters")).data;
+  },
+
+  // Returns null when the book is missing or not public.
+  async getCatalogBook(id) {
+    try {
+      return (await catalogRequest(`/${encodeURIComponent(id)}`)).data;
+    } catch (error) {
+      if (error.status === 404 || error.status === 400) return null;
+      throw error;
+    }
+  },
+
   async getListings(filters = {}) {
     await wait(null);
     let rows = listings.filter(
