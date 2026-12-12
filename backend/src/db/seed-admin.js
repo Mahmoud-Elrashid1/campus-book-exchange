@@ -6,7 +6,9 @@ async function seedAdmin() {
   validateEnvironment({ requireSession: false });
   const { ADMIN_NAME, ADMIN_EMAIL, ADMIN_PHONE, ADMIN_PASSWORD } = process.env;
   if (!ADMIN_NAME || !ADMIN_EMAIL || !ADMIN_PHONE || !ADMIN_PASSWORD) {
-    throw new Error("Set ADMIN_NAME, ADMIN_EMAIL, ADMIN_PHONE, and ADMIN_PASSWORD before seeding.");
+    throw new Error(
+      "Set ADMIN_NAME, ADMIN_EMAIL, ADMIN_PHONE, and ADMIN_PASSWORD before seeding.",
+    );
   }
   if (ADMIN_PASSWORD.length < 12) {
     throw new Error("ADMIN_PASSWORD must contain at least 12 characters.");

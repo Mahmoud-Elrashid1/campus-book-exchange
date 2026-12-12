@@ -3,7 +3,9 @@ import { fileURLToPath } from "node:url";
 import { pool } from "../config/database.js";
 import { validateEnvironment } from "../config/env.js";
 
-const migrationsDirectory = fileURLToPath(new URL("./migrations/", import.meta.url));
+const migrationsDirectory = fileURLToPath(
+  new URL("./migrations/", import.meta.url),
+);
 const migrationPattern = /^\d{3}_[a-z0-9_]+\.sql$/;
 
 async function migrate() {
@@ -32,9 +34,15 @@ async function migrate() {
         );
 
         if (existing.rowCount === 0) {
-          const sql = await readFile(new URL(`./migrations/${file}`, import.meta.url), "utf8");
+          const sql = await readFile(
+            new URL(`./migrations/${file}`, import.meta.url),
+            "utf8",
+          );
           await client.query(sql);
-          await client.query("INSERT INTO schema_migrations (name) VALUES ($1)", [file]);
+          await client.query(
+            "INSERT INTO schema_migrations (name) VALUES ($1)",
+            [file],
+          );
           console.log(`Applied migration ${file}`);
         } else {
           console.log(`Already applied ${file}`);
