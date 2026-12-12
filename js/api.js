@@ -57,11 +57,76 @@ let nextListing = 21,
   nextInquiry = 5,
   nextAccount = 10;
 
+function getDemoCatalog(filters = {}) {
+  const availability = filters.availability || "available";
+  let rows = listings.filter((book) => {
+    if (availability === "sold") return book.status === "Sold";
+    if (availability === "all") return ["Available", "Sold"].includes(book.status);
+    return book.status === "Available";
+  });
+
+  if (filters.query) {
+    const query = String(filters.query).trim().toLowerCase();
+    rows = rows.filter((book) =>
+      [book.title, book.author, book.isbn].some((value) =>
+        value?.toLowerCase().includes(query),
+      ),
+    );
+  }
+  if (filters.course) {
+    const course = String(filters.course).trim().toLowerCase();
+    rows = rows.filter((book) => book.course.toLowerCase().includes(course));
+  }
+  if (filters.condition)
+    rows = rows.filter((book) => book.condition === filters.condition);
+  if (filters.min !== "" && filters.min != null)
+    rows = rows.filter((book) => book.price >= Number(filters.min));
+  if (filters.max !== "" && filters.max != null)
+    rows = rows.filter((book) => book.price <= Number(filters.max));
+
+  const newest = (a, b) => new Date(b.createdAt) - new Date(a.createdAt);
+  const title = (a, b) => a.title.localeCompare(b.title, undefined, { sensitivity: "base" });
+  const sort = filters.sort || "newest";
+  if (sort === "oldest") rows.sort((a, b) => -newest(a, b));
+  else if (sort === "price-low") rows.sort((a, b) => a.price - b.price || newest(a, b));
+  else if (sort === "price-high") rows.sort((a, b) => b.price - a.price || newest(a, b));
+  else if (sort === "title-asc") rows.sort((a, b) => title(a, b) || newest(a, b));
+  else if (sort === "title-desc") rows.sort((a, b) => title(b, a) || newest(a, b));
+  else rows.sort(newest);
+
+  const limit = Math.max(1, Math.min(48, Number(filters.limit) || 12));
+  const page = Math.max(1, Number(filters.page) || 1);
+  const total = rows.length;
+  const totalPages = Math.max(1, Math.ceil(total / limit));
+  return {
+    books: structuredClone(rows.slice((page - 1) * limit, page * limit)).map((book) => ({
+      ...book,
+      isAvailable: book.status === "Available",
+      isDemo: true,
+    })),
+    meta: {
+      page,
+      limit,
+      total,
+      totalPages,
+      hasMore: page < totalPages,
+      sort,
+      availability,
+      source: "demo",
+    },
+  };
+}
+
 export const api = {
   // Public catalog (real API): browse, search, filter, sort, paginate.
   async getCatalog(filters = {}) {
-    const { data, meta } = await catalogRequest("", filters);
-    return { books: data, meta };
+    try {
+      const { data, meta } = await catalogRequest("", filters);
+      if (meta?.total > 0) return { books: data, meta };
+    } catch {
+      // Keep the sample shelf available while the backend is empty or offline.
+    }
+    return getDemoCatalog(filters);
   },
 
   async getCatalogFilters() {

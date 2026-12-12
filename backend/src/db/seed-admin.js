@@ -15,13 +15,21 @@ async function seedAdmin() {
   }
 
   const passwordHash = await bcrypt.hash(ADMIN_PASSWORD, 12);
-  await query(
+  const result = await query(
     `INSERT INTO users (name, email, phone, password_hash, role)
      VALUES ($1, lower($2), $3, $4, 'admin')
-     ON CONFLICT (lower(email)) DO NOTHING`,
+     ON CONFLICT (lower(email)) DO UPDATE
+       SET name = EXCLUDED.name,
+           phone = EXCLUDED.phone,
+           password_hash = EXCLUDED.password_hash
+       WHERE users.role = 'admin'
+     RETURNING id`,
     [ADMIN_NAME, ADMIN_EMAIL, ADMIN_PHONE, passwordHash],
   );
-  console.log(`Admin account ensured for ${ADMIN_EMAIL.toLowerCase()}.`);
+  if (result.rowCount === 0) {
+    throw new Error("ADMIN_EMAIL belongs to a non-admin account; choose another email.");
+  }
+  console.log(`Admin password set for ${ADMIN_EMAIL.toLowerCase()}.`);
 }
 
 seedAdmin()

@@ -10,7 +10,7 @@ This folder contains the PostgreSQL data layer and Cloudinary upload-signature s
 4. Run `npm run db:migrate` to create the users, sessions, listings, and inquiries tables.
 5. Start the API after the Express app and feature routes are added with `npm run dev`.
 
-To create the first administrator, set `ADMIN_NAME`, `ADMIN_EMAIL`, `ADMIN_PHONE`, and a password of at least 12 characters in `.env`, then run `npm run db:seed:admin`. The seed stores only a bcrypt hash and does not overwrite an existing account.
+To create the first administrator, set `ADMIN_NAME`, `ADMIN_EMAIL`, `ADMIN_PHONE`, and a password of at least 12 characters in `.env`, then run `npm run db:seed:admin`. The seed stores only a bcrypt hash. Running it again updates the password for an existing admin account with the same email; it will not change a non-admin account.
 
 ## Cloudinary
 

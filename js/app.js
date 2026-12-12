@@ -162,7 +162,9 @@ async function catalog() {
       return;
     }
     const { books: f, meta } = result;
-    countEl.textContent = `${meta.total} ${meta.total === 1 ? "book" : "books"} on the shelf`;
+    countEl.textContent = meta.source === "demo"
+      ? `${meta.total} sample ${meta.total === 1 ? "book" : "books"} in demo mode`
+      : `${meta.total} ${meta.total === 1 ? "book" : "books"} on the shelf`;
     document.querySelector("#active-search").innerHTML = state.query
       ? `<span>Searching for “${esc(state.query)}”</span><button class="text-button clear-query">Clear search ×</button>`
       : "";
@@ -246,7 +248,7 @@ async function details(id) {
               .join("")
               .slice(0, 2),
           )
-    }</span><div><small>ON THE OTHER SIDE OF THIS BOOK</small><b>${esc(owner?.name || "Campus student")}</b><span>Filed ${esc(date(b.createdAt))}</span></div></div>${b.status !== "Available" ? `<div class="notice">This book is ${esc(b.status.toLowerCase())} and can’t receive new inquiries.</div>` : !u ? `<div class="contact-prompt"><h3>Interested in this book?</h3><p>Sign in to say hello to the seller and arrange a handoff.</p><a class="button" href="${url("signin")}">Sign in to contact the seller ${icon("arrow")}</a></div>` : u.id === b.ownerId ? `<div class="notice">This is your listing. You can’t send an inquiry to yourself.</div>` : u.role !== "student" ? `<div class="notice">Only student accounts can send inquiries about available listings.</div>` : `<form class="inquiry-form" id="inquiry-form"><h3>Ask the seller</h3><label for="message">Your message</label><textarea id="message" name="message" rows="4" required maxlength="1000" placeholder="Hi! Is this still available?"></textarea><p class="form-error" id="form-error" aria-live="polite"></p><button class="button">Send inquiry ${icon("arrow")}</button><p class="form-success" id="form-success" aria-live="polite"></p></form>`}</article></div></section>`,
+    }</span><div><small>ON THE OTHER SIDE OF THIS BOOK</small><b>${esc(owner?.name || "Campus student")}</b><span>Filed ${esc(date(b.createdAt))}</span></div></div>${b.isDemo ? `<div class="notice">Sample listing for preview only. It is not available to contact.</div>` : b.status !== "Available" ? `<div class="notice">This book is ${esc(b.status.toLowerCase())} and can’t receive new inquiries.</div>` : !u ? `<div class="contact-prompt"><h3>Interested in this book?</h3><p>Sign in to say hello to the seller and arrange a handoff.</p><a class="button" href="${url("signin")}">Sign in to contact the seller ${icon("arrow")}</a></div>` : u.id === b.ownerId ? `<div class="notice">This is your listing. You can’t send an inquiry to yourself.</div>` : u.role !== "student" ? `<div class="notice">Only student accounts can send inquiries about available listings.</div>` : `<form class="inquiry-form" id="inquiry-form"><h3>Ask the seller</h3><label for="message">Your message</label><textarea id="message" name="message" rows="4" required maxlength="1000" placeholder="Hi! Is this still available?"></textarea><p class="form-error" id="form-error" aria-live="polite"></p><button class="button">Send inquiry ${icon("arrow")}</button><p class="form-success" id="form-success" aria-live="polite"></p></form>`}</article></div></section>`,
   );
   document
     .querySelector("#inquiry-form")
