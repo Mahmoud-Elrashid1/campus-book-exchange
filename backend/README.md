@@ -12,6 +12,11 @@ This folder contains the PostgreSQL data layer and Cloudinary upload-signature s
 
 To create the first administrator, set `ADMIN_NAME`, `ADMIN_EMAIL`, `ADMIN_PHONE`, and a password of at least 12 characters in `.env`, then run `npm run db:seed:admin`. The seed stores only a bcrypt hash. Running it again updates the password for an existing admin account with the same email; it will not change a non-admin account.
 
+
+## Local demo administrator
+
+For a local preview only, set `DEMO_ADMIN_NAME`, `DEMO_ADMIN_EMAIL`, `DEMO_ADMIN_PHONE`, and a private `DEMO_ADMIN_PASSWORD` of at least 12 characters in your untracked `.env` file. The example email is `demo-admin@localhost.test`. Run `npm run db:seed:demo-admin` after the database migrations. This command refuses to run in production or against a non-local database. It does not create an account on a deployed site.
+
 ## Cloudinary
 
 Set `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET`, and `CLOUDINARY_UPLOAD_PRESET` in the API environment. Configure the named Cloudinary preset as a signed image-upload preset, restrict it to the image formats the frontend accepts, and set the maximum file size to 2 MB. The API signs only a server-selected folder, preset, and timestamp. Never expose `CLOUDINARY_API_SECRET` to the browser.
