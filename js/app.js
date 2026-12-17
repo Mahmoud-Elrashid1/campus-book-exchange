@@ -346,7 +346,16 @@ function authPage(kind) {
 // Student listings, inbox, and profile pages.
 async function myListings() {
   const u = current();
-  const rows = await api.getListings({ includeHidden: true, ownerId: u.id });
+  let rows;
+  try {
+    rows = await api.getListings({ includeHidden: true, ownerId: u.id });
+  } catch (error) {
+    shell(
+      `<section class="workspace-page">${pageTitle("YOUR STUDENT SHELF", "Your shelf couldn’t load.", esc(error.message || "Please try again."))}<button class="button" id="retry-shelf">Try again</button></section>`,
+    );
+    document.querySelector("#retry-shelf").onclick = myListings;
+    return;
+  }
   const statusControl = (book) => ["Pending approval", "Declined"].includes(book.status)
     ? ""
     : `<label class="status-control">Status <select data-status="${esc(book.id)}">${["Available", "Sold", "Hidden"].map((status) => `<option ${book.status === status ? "selected" : ""}>${status}</option>`).join("")}</select></label>`;
@@ -356,8 +365,14 @@ async function myListings() {
   document.querySelectorAll("[data-status]").forEach(
     (el) =>
       (el.onchange = async () => {
-        await api.updateListing(el.dataset.status, { status: el.value }, u);
-        myListings();
+        el.disabled = true;
+        try {
+          await api.updateListing(el.dataset.status, { status: el.value }, u);
+          await myListings();
+        } catch (error) {
+          window.alert(error.message || "Could not update this listing.");
+          await myListings();
+        }
       }),
   );
   document.querySelectorAll(".delete-listing").forEach(
@@ -365,7 +380,7 @@ async function myListings() {
       (el.onclick = () =>
         confirmDialog(
           "Delete this listing?",
-          "This removes the book and its inquiries from the demo shelf.",
+          "This permanently removes the book and its inquiries from your shelf.",
           async () => {
             await api.deleteListing(el.dataset.id, u);
             myListings();
@@ -377,7 +392,7 @@ async function listingForm(id) {
   const u = current(),
     edit = Boolean(id),
     b = edit
-      ? await api.getListing(id)
+      ? await api.getListing(id, u)
       : {
           title: "",
           author: "",
@@ -434,7 +449,8 @@ async function listingForm(id) {
     btn.disabled = true;
     btn.textContent = "Saving…";
     try {
-      if (file.files?.[0]) d.cover = URL.createObjectURL(file.files[0]);
+      // The existing form previews selected photos locally. Do not persist a
+      // temporary browser object URL as a cover URL in the database.
       delete d.coverFile;
       edit
         ? await api.updateListing(id, d, u)
@@ -442,6 +458,10 @@ async function listingForm(id) {
       go(u.role === "admin" ? "admin/listings" : "my-listings");
     } catch (ex) {
       err.textContent = ex.message;
+      for (const [field, message] of Object.entries(ex.fields || {})) {
+        const fieldError = f.querySelector(`[data-error="${field}"]`);
+        if (fieldError) fieldError.textContent = message;
+      }
     } finally {
       btn.disabled = false;
       btn.innerHTML = `${edit ? "Save changes" : "Add to the shelf"} ${icon("arrow")}`;

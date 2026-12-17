@@ -69,6 +69,24 @@ async function adminRequest(path, { method = "GET", body } = {}) {
   return result.data;
 }
 
+async function studentListingsRequest(path = "", { method = "GET", body } = {}) {
+  const response = await fetch(`/api/listings${path}`, {
+    method,
+    credentials: "same-origin",
+    headers: body === undefined ? {} : { "Content-Type": "application/json" },
+    body: body === undefined ? undefined : JSON.stringify(body),
+  });
+  const result = await response.json().catch(() => ({}));
+  if (!response.ok) {
+    const error = new Error(result.error?.message || "The listing request failed.");
+    error.code = result.error?.code;
+    error.fields = result.error?.fields || {};
+    error.status = response.status;
+    throw error;
+  }
+  return result.data;
+}
+
 let listings = structuredClone(initialListings);
 let accounts = structuredClone(initialAccounts);
 let inquiries = structuredClone(initialInquiries);
@@ -163,6 +181,7 @@ export const api = {
   },
 
   async getListings(filters = {}) {
+    if (filters.ownerId) return studentListingsRequest();
     await wait(null);
     let rows = listings.filter(
       (x) => filters.includeHidden || x.status === "Available",
@@ -195,12 +214,27 @@ export const api = {
     return structuredClone(rows);
   },
 
-  async getListing(id) {
+  async getListing(id, actor) {
+    if (actor?.role === "student") {
+      try {
+        return await studentListingsRequest(`/${encodeURIComponent(id)}`);
+      } catch (error) {
+        if (error.status === 404 || error.status === 400) return null;
+        throw error;
+      }
+    }
+    if (actor?.role === "admin") {
+      const rows = await this.getAdminListings();
+      return rows.find((listing) => listing.id === id) || null;
+    }
     await wait(null);
     return structuredClone(listings.find((x) => x.id === id) || null);
   },
 
   async createListing(data, ownerId) {
+    if (typeof ownerId === "string" && /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(ownerId)) {
+      return studentListingsRequest("", { method: "POST", body: data });
+    }
     await wait(null);
     const row = {
       ...data,
@@ -216,6 +250,12 @@ export const api = {
   },
 
   async updateListing(id, data, actor) {
+    if (actor?.role === "student") {
+      return studentListingsRequest(`/${encodeURIComponent(id)}`, {
+        method: "PATCH",
+        body: data,
+      });
+    }
     await wait(null);
     const row = listings.find((x) => x.id === id);
     if (!row || (actor.role !== "admin" && row.ownerId !== actor.id))
@@ -239,6 +279,11 @@ export const api = {
   },
 
   async deleteListing(id, actor) {
+    if (actor?.role === "student") {
+      return studentListingsRequest(`/${encodeURIComponent(id)}`, {
+        method: "DELETE",
+      });
+    }
     await wait(null);
     const row = listings.find((x) => x.id === id);
     if (!row || (actor.role !== "admin" && row.ownerId !== actor.id))
