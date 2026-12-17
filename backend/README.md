@@ -44,7 +44,7 @@ The Pages Function defaults to the production Railway API origin. Set the Pages 
 
 ## Railway API deployment
 
-For the Railway service connected to this repository, set the root directory to `/backend` so Railway uses this folder's `package.json`. The start command is `npm start`. The service requires `DATABASE_URL` and a strong random `SESSION_SECRET`; add the four Cloudinary variables listed above to enable book-photo uploads. Apply database migrations with `npm run db:migrate` from this folder before using the API. Generate a Railway public domain for the API, then set the Cloudflare Pages `API_ORIGIN` variable to that HTTPS origin and redeploy Pages.
+For the Railway service connected to this repository, set the root directory to `/backend` so Railway uses this folder's `package.json`. The start command is `npm start`. The service requires `DATABASE_URL` and a strong random `SESSION_SECRET`; add the four Cloudinary variables listed above to enable book-photo uploads. Apply database migrations with `npm run db:migrate` from this folder before using the API. The Cloudflare Pages Function already defaults to the production Railway domain; set `API_ORIGIN` in Pages only when overriding that host.
 
 ## Database notes
 
