@@ -5,7 +5,7 @@ This folder contains the PostgreSQL data layer and Cloudinary upload-signature s
 ## Local setup
 
 1. Install Node.js 20 or newer and PostgreSQL.
-2. Copy `.env.example` to `.env` and set `DATABASE_URL` and a long random `SESSION_SECRET`.
+2. Copy `.env.example` to `.env` and set `DATABASE_URL` and a long random `SESSION_SECRET`. For Supabase, use the session pooler URI and set `DATABASE_SSL=true`; the API verifies its TLS certificate using the bundled Supabase CA.
 3. Run `npm install`.
 4. Run `npm run db:migrate` to create the users, sessions, listings, and inquiries tables.
 5. Start the API with `npm run dev`.
