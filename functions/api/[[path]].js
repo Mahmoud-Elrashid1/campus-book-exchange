@@ -3,13 +3,13 @@ function jsonError(status, code, message) {
 }
 
 export async function onRequest({ request, env }) {
-  if (!env.API_ORIGIN) {
-    return jsonError(503, "API_NOT_CONFIGURED", "The API connection is not configured.");
-  }
-
   let upstreamBase;
   try {
-    upstreamBase = new URL(env.API_ORIGIN);
+    // Keep the deployed project usable even before the Pages variable is added.
+    // API_ORIGIN remains an override for preview environments or a future API host.
+    upstreamBase = new URL(
+      env.API_ORIGIN || "https://campus-book-exchange-production.up.railway.app",
+    );
   } catch {
     return jsonError(500, "INVALID_API_ORIGIN", "The API connection is misconfigured.");
   }

@@ -40,7 +40,7 @@ Every `/api/admin` endpoint requires a valid session and the `admin` role. The c
 
 ## Cloudflare Pages proxy
 
-Set the Pages environment variable `API_ORIGIN` to the Railway API's HTTPS origin, for example `https://your-api.up.railway.app`. Do not add a path or credentials to this value. The root `_routes.json` sends `/api/*` requests to `functions/api/[[path]].js` and leaves the static frontend routes outside the Function.
+The Pages Function defaults to the production Railway API origin. Set the Pages environment variable `API_ORIGIN` to override it for previews or when changing API hosts. Use only the HTTPS origin, without a path or credentials. The root `_routes.json` sends `/api/*` requests to `functions/api/[[path]].js` and leaves the static frontend routes outside the Function.
 
 ## Railway API deployment
 
