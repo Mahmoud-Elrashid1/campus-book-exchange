@@ -408,12 +408,24 @@ async function listingForm(id) {
     return denied();
   }
   shell(
-    `<section class="workspace-page listing-form-page"><a class="back-link" href="${url(u.role === "admin" ? "admin/listings" : "my-listings")}">← Back to ${u.role === "admin" ? "all listings" : "my shelf"}</a>${pageTitle(edit ? "UPDATE YOUR LISTING" : "ADD TO THE SHELF", edit ? "Make a few changes." : "Give a good book a new chapter.", edit && u.role !== "admin" ? "After you save, this listing will return to the admin review queue." : edit ? "Update the listing details." : "Add the book details and submit it for administrator approval.")}<form id="listing-form" class="listing-form" novalidate><div class="form-grid">${formField("Book title", "title", "text", { required: true, value: b.title, wide: true, placeholder: "The name on the cover" })}${formField("Author", "author", "text", { value: b.author, placeholder: "If known" })}${formField("Course code", "course", "text", { value: b.course, placeholder: "e.g. CS-301" })}${formField("ISBN", "isbn", "text", { value: b.isbn, placeholder: "Optional" })}<label class="field" for="condition">Condition<select id="condition" name="condition" required><option value="">Choose one</option>${["New", "Like new", "Good", "Fair", "Worn"].map((x) => `<option ${b.condition === x ? "selected" : ""}>${x}</option>`).join("")}</select><small class="field-error" data-error="condition"></small></label>${formField("Price (EGP)", "price", "number", { required: true, value: b.price, min: 0, placeholder: "0 means free" })}<label class="field wide" for="description">Description<textarea id="description" name="description" rows="4" required placeholder="Any notes that will help the next reader?">${esc(b.description)}</textarea><small class="field-error" data-error="description"></small></label><div class="field wide upload-field"><label for="cover">Book photo <span>(optional)</span></label><div class="upload-box">${placeholder(b)}<div><p>Choose a cover photo, or we’ll make a shelf-ready placeholder.</p><input id="cover" name="coverFile" type="file" accept="image/*"><small>In this demo, images are previewed in your browser only.</small></div></div></div><p id="form-error" class="form-error wide" aria-live="polite"></p></div><button type="submit" class="button form-submit">${edit ? "Save changes" : "Submit for approval"} ${icon("arrow")}</button></form></section>`,
+    `<section class="workspace-page listing-form-page"><a class="back-link" href="${url(u.role === "admin" ? "admin/listings" : "my-listings")}">← Back to ${u.role === "admin" ? "all listings" : "my shelf"}</a>${pageTitle(edit ? "UPDATE YOUR LISTING" : "ADD TO THE SHELF", edit ? "Make a few changes." : "Give a good book a new chapter.", edit && u.role !== "admin" ? "After you save, this listing will return to the admin review queue." : edit ? "Update the listing details." : "Add the book details and submit it for administrator approval.")}<form id="listing-form" class="listing-form" novalidate><div class="form-grid">${formField("Book title", "title", "text", { required: true, value: b.title, wide: true, placeholder: "The name on the cover" })}${formField("Author", "author", "text", { value: b.author, placeholder: "If known" })}${formField("Course code", "course", "text", { value: b.course, placeholder: "e.g. CS-301" })}${formField("ISBN", "isbn", "text", { value: b.isbn, placeholder: "Optional" })}<label class="field" for="condition">Condition<select id="condition" name="condition" required><option value="">Choose one</option>${["New", "Like new", "Good", "Fair", "Worn"].map((x) => `<option ${b.condition === x ? "selected" : ""}>${x}</option>`).join("")}</select><small class="field-error" data-error="condition"></small></label>${formField("Price (EGP)", "price", "number", { required: true, value: b.price, min: 0, placeholder: "0 means free" })}<label class="field wide" for="description">Description<textarea id="description" name="description" rows="4" required placeholder="Any notes that will help the next reader?">${esc(b.description)}</textarea><small class="field-error" data-error="description"></small></label><div class="field wide upload-field"><label for="cover">Book photo <span>(optional)</span></label><div class="upload-box">${placeholder(b)}<div><p>Choose a cover photo to add it to your listing.</p><input id="cover" name="coverFile" type="file" accept="image/jpeg,image/png,image/webp"><small>JPEG, PNG, or WebP · up to 2 MB.</small></div></div></div><p id="form-error" class="form-error wide" aria-live="polite"></p></div><button type="submit" class="button form-submit">${edit ? "Save changes" : "Submit for approval"} ${icon("arrow")}</button></form></section>`,
   );
   const file = document.querySelector("#cover");
   file.onchange = () => {
     const f = file.files?.[0];
     if (f) {
+      const err = document.querySelector("#form-error");
+      if (!new Set(["image/jpeg", "image/png", "image/webp"]).has(f.type)) {
+        err.textContent = "Choose a JPEG, PNG, or WebP image.";
+        file.value = "";
+        return;
+      }
+      if (f.size > 2 * 1024 * 1024) {
+        err.textContent = "Choose an image smaller than 2 MB.";
+        file.value = "";
+        return;
+      }
+      document.querySelector("#form-error").textContent = "";
       const url = URL.createObjectURL(f);
       document.querySelector(".upload-box .cover-art").outerHTML =
         `<img class="cover-art uploaded-cover" src="${url}" alt="Selected book cover preview">`;
@@ -449,9 +461,13 @@ async function listingForm(id) {
     btn.disabled = true;
     btn.textContent = "Saving…";
     try {
-      // The existing form previews selected photos locally. Do not persist a
-      // temporary browser object URL as a cover URL in the database.
+      const selectedImage = file.files?.[0];
       delete d.coverFile;
+      if (selectedImage) {
+        btn.textContent = "Uploading photo…";
+        Object.assign(d, await api.uploadBookImage(selectedImage));
+        btn.textContent = "Saving listing…";
+      }
       edit
         ? await api.updateListing(id, d, u)
         : await api.createListing(d, u.id);

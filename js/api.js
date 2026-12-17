@@ -87,6 +87,45 @@ async function studentListingsRequest(path = "", { method = "GET", body } = {}) 
   return result.data;
 }
 
+async function uploadBookImage(file) {
+  const signatureResponse = await fetch("/api/uploads/signature", {
+    method: "POST",
+    credentials: "same-origin",
+    headers: { "Content-Type": "application/json" },
+    body: "{}",
+  });
+  const signatureResult = await signatureResponse.json().catch(() => ({}));
+  if (!signatureResponse.ok) {
+    throw new Error(
+      signatureResult.error?.message || "Could not prepare the book photo upload.",
+    );
+  }
+
+  const signed = signatureResult.data;
+  const form = new FormData();
+  form.set("file", file);
+  form.set("api_key", signed.apiKey);
+  form.set("timestamp", String(signed.timestamp));
+  form.set("asset_folder", signed.assetFolder);
+  form.set("overwrite", String(signed.overwrite));
+  form.set("public_id", signed.publicId);
+  form.set("upload_preset", signed.uploadPreset);
+  form.set("signature", signed.signature);
+
+  const response = await fetch(
+    `https://api.cloudinary.com/v1_1/${encodeURIComponent(signed.cloudName)}/image/upload`,
+    { method: "POST", body: form },
+  );
+  const result = await response.json().catch(() => ({}));
+  if (!response.ok || !result.secure_url || !result.public_id) {
+    throw new Error(
+      result.error?.message || "Cloudinary could not upload this book photo.",
+    );
+  }
+
+  return { cover: result.secure_url, coverPublicId: result.public_id };
+}
+
 let listings = structuredClone(initialListings);
 let accounts = structuredClone(initialAccounts);
 let inquiries = structuredClone(initialInquiries);
@@ -155,6 +194,9 @@ function getDemoCatalog(filters = {}) {
 }
 
 export const api = {
+  async uploadBookImage(file) {
+    return uploadBookImage(file);
+  },
   // Public catalog (real API): browse, search, filter, sort, paginate.
   async getCatalog(filters = {}) {
     try {

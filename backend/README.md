@@ -19,7 +19,7 @@ For a local preview only, set `DEMO_ADMIN_NAME`, `DEMO_ADMIN_EMAIL`, `DEMO_ADMIN
 
 ## Cloudinary
 
-Set `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET`, and `CLOUDINARY_UPLOAD_PRESET` in the API environment. Configure the named Cloudinary preset as a signed image-upload preset, restrict it to the image formats the frontend accepts, and set the maximum file size to 2 MB. The API signs only a server-selected folder, preset, and timestamp. Never expose `CLOUDINARY_API_SECRET` to the browser.
+Set `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET`, and `CLOUDINARY_UPLOAD_PRESET` in the API environment. Configure the named Cloudinary preset as a signed image-upload preset, restrict it to JPEG, PNG, and WebP, and set the maximum file size to 2 MB. In dynamic-folder mode, the API signs a server-selected asset folder, unique public ID, overwrite protection, preset, and timestamp. Never expose `CLOUDINARY_API_SECRET` to the browser.
 
 The upload endpoint is `POST /api/uploads/signature`. It is mounted behind the shared session and authentication middleware in `src/app.js`.
 
@@ -41,6 +41,10 @@ Every `/api/admin` endpoint requires a valid session and the `admin` role. The c
 ## Cloudflare Pages proxy
 
 Set the Pages environment variable `API_ORIGIN` to the Railway API's HTTPS origin, for example `https://your-api.up.railway.app`. Do not add a path or credentials to this value. The root `_routes.json` sends `/api/*` requests to `functions/api/[[path]].js` and leaves the static frontend routes outside the Function.
+
+## Railway API deployment
+
+For the Railway service connected to this repository, set the root directory to `/backend` so Railway uses this folder's `package.json`. The start command is `npm start`. The service requires `DATABASE_URL` and a strong random `SESSION_SECRET`; add the four Cloudinary variables listed above to enable book-photo uploads. Apply database migrations with `npm run db:migrate` from this folder before using the API. Generate a Railway public domain for the API, then set the Cloudflare Pages `API_ORIGIN` variable to that HTTPS origin and redeploy Pages.
 
 ## Database notes
 
