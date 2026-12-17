@@ -8,7 +8,7 @@ This folder contains the PostgreSQL data layer and Cloudinary upload-signature s
 2. Copy `.env.example` to `.env` and set `DATABASE_URL` and a long random `SESSION_SECRET`.
 3. Run `npm install`.
 4. Run `npm run db:migrate` to create the users, sessions, listings, and inquiries tables.
-5. Start the API after the Express app and feature routes are added with `npm run dev`.
+5. Start the API with `npm run dev`.
 
 To create the first administrator, set `ADMIN_NAME`, `ADMIN_EMAIL`, `ADMIN_PHONE`, and a password of at least 12 characters in `.env`, then run `npm run db:seed:admin`. The seed stores only a bcrypt hash. Running it again updates the password for an existing admin account with the same email; it will not change a non-admin account.
 
@@ -21,7 +21,22 @@ For a local preview only, set `DEMO_ADMIN_NAME`, `DEMO_ADMIN_EMAIL`, `DEMO_ADMIN
 
 Set `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET`, and `CLOUDINARY_UPLOAD_PRESET` in the API environment. Configure the named Cloudinary preset as a signed image-upload preset, restrict it to the image formats the frontend accepts, and set the maximum file size to 2 MB. The API signs only a server-selected folder, preset, and timestamp. Never expose `CLOUDINARY_API_SECRET` to the browser.
 
-The upload endpoint is `POST /api/uploads/signature`. It expects the session/authentication middleware to populate `req.user`; mount it behind the shared session middleware when `src/app.js` is assembled.
+The upload endpoint is `POST /api/uploads/signature`. It is mounted behind the shared session and authentication middleware in `src/app.js`.
+
+## Administrator API
+
+Every `/api/admin` endpoint requires a valid session and the `admin` role. The current dashboard and moderation screens use these endpoints:
+
+- `GET /api/admin/summary` — account and listing totals.
+- `GET /api/admin/listings` — all listings with owner names.
+- `PATCH /api/admin/listings/:id/review` — body `{ "decision": "approve" }` or `{ "decision": "decline", "reason": "..." }` for pending listings.
+- `PATCH /api/admin/listings/:id/status` — body `{ "status": "Available" | "Sold" | "Hidden" }` for approved listings.
+- `DELETE /api/admin/listings/:id` — remove a listing and its inquiries.
+- `GET /api/admin/accounts` — account list without password hashes.
+- `PATCH /api/admin/accounts/:id/status` — body `{ "status": "active" | "suspended" }`.
+- `PATCH /api/admin/accounts/:id/role` — body `{ "role": "student" | "admin" }`; the final admin cannot be demoted.
+- `DELETE /api/admin/accounts/:id` — remove an account only when it has no listing or inquiry references; the final admin and the signed-in admin cannot be deleted.
+- `GET /api/admin/inquiries` and `DELETE /api/admin/inquiries/:id` — review or remove inquiries.
 
 ## Cloudflare Pages proxy
 
@@ -31,5 +46,5 @@ Set the Pages environment variable `API_ORIGIN` to the Railway API's HTTPS origi
 
 - Apply schema changes only through numbered SQL migrations.
 - Model functions use parameterized SQL and return camelCase objects matching the current frontend data shape.
-- User deletion is restricted while the user owns listings or appears in inquiry history. Settle the product deletion policy before adding an admin delete-account endpoint.
+- User deletion is restricted while the user owns listings or appears in inquiry history. The admin endpoint returns a conflict instead of deleting related records silently.
 - Listing deletion removes its inquiries; account deletion does not silently erase listings or message history.

@@ -50,6 +50,25 @@ async function catalogRequest(path = "", params = {}) {
   return result;
 }
 
+async function adminRequest(path, { method = "GET", body } = {}) {
+  const response = await fetch(`/api/admin${path}`, {
+    method,
+    credentials: "same-origin",
+    headers: body === undefined ? {} : { "Content-Type": "application/json" },
+    body: body === undefined ? undefined : JSON.stringify(body),
+  });
+  const result = await response.json().catch(() => ({}));
+  if (!response.ok) {
+    const error = new Error(
+      result.error?.message || "The administrator request failed.",
+    );
+    error.code = result.error?.code;
+    error.status = response.status;
+    throw error;
+  }
+  return result.data;
+}
+
 let listings = structuredClone(initialListings);
 let accounts = structuredClone(initialAccounts);
 let inquiries = structuredClone(initialInquiries);
@@ -230,8 +249,15 @@ export const api = {
   },
 
   async getAccounts() {
-    await wait(null);
-    return structuredClone(accounts);
+    return adminRequest("/accounts");
+  },
+
+  async getAdminListings() {
+    return adminRequest("/listings");
+  },
+
+  async getAdminInquiries() {
+    return adminRequest("/inquiries");
   },
 
   async register(data) {
@@ -296,6 +322,12 @@ export const api = {
     );
   },
   async deleteInquiry(id, actor) {
+    if (actor?.role === "admin") {
+      await adminRequest(`/inquiries/${encodeURIComponent(id)}`, {
+        method: "DELETE",
+      });
+      return true;
+    }
     await wait(null);
     if (actor?.role !== "admin")
       throw Error("You do not have permission to remove this inquiry.");
@@ -304,40 +336,43 @@ export const api = {
     return true;
   },
   async adminAccount(id, action) {
-    await wait(null);
-    const row = accounts.find((x) => x.id === id);
-
-    if (!row) throw Error("Account not found.");
-
     if (action === "delete") {
-      accounts = accounts.filter((x) => x.id !== id);
+      await adminRequest(`/accounts/${encodeURIComponent(id)}`, {
+        method: "DELETE",
+      });
       return true;
     }
-
-    row.status = action === "suspend" ? "Suspended" : "Active";
-    return structuredClone(row);
+    return adminRequest(`/accounts/${encodeURIComponent(id)}/status`, {
+      method: "PATCH",
+      body: { status: action === "suspend" ? "suspended" : "active" },
+    });
   },
 
-  async adminListing(id, action) {
-    await wait(null);
-    const row = listings.find((x) => x.id === id);
-    if (!row) throw Error("Listing not found.");
+  async adminAccountRole(id, role) {
+    return adminRequest(`/accounts/${encodeURIComponent(id)}/role`, {
+      method: "PATCH",
+      body: { role },
+    });
+  },
 
-    if (action === "delete")
-      return this.deleteListing(id, { role: "admin", id: "admin1" });
-    if (action === "approve") row.status = "Available";
-    else if (action === "decline") row.status = "Declined";
-    else row.status = action;
-    return structuredClone(row);
+  async adminListing(id, action, reason = "") {
+    const encodedId = encodeURIComponent(id);
+    if (action === "delete") {
+      await adminRequest(`/listings/${encodedId}`, { method: "DELETE" });
+      return true;
+    }
+    if (action === "approve" || action === "decline") {
+      return adminRequest(`/listings/${encodedId}/review`, {
+        method: "PATCH",
+        body: { decision: action, reason },
+      });
+    }
+    return adminRequest(`/listings/${encodedId}/status`, {
+      method: "PATCH",
+      body: { status: action },
+    });
   },
   async getCounts() {
-    await wait(null);
-
-    return {
-      accounts: accounts.length,
-      available: listings.filter((x) => x.status === "Available").length,
-      sold: listings.filter((x) => x.status === "Sold").length,
-      pending: listings.filter((x) => x.status === "Pending approval").length,
-    };
+    return adminRequest("/summary");
   },
 };

@@ -543,10 +543,24 @@ async function profile() {
   };
 }
 // Admin dashboard and moderation pages.
+function adminLoadFailure(error) {
+  shell(
+    `<section class="message-page">${pageTitle("THE LIBRARY DESK", "The desk couldn’t load.", esc(error?.message || "Please try again in a moment."))}<a class="button" href="${url("admin")}">Back to the desk</a></section>`,
+    true,
+  );
+}
+
 async function adminHome() {
-  const counts = await api.getCounts(),
-    all = await api.getListings({ includeHidden: true }),
-    accounts = await api.getAccounts();
+  let counts, all, accounts;
+  try {
+    [counts, all, accounts] = await Promise.all([
+      api.getCounts(),
+      api.getAdminListings(),
+      api.getAccounts(),
+    ]);
+  } catch (error) {
+    return adminLoadFailure(error);
+  }
   shell(
     `<section class="admin-page">${pageTitle("THE LIBRARY DESK", "Behind the <em>desk.</em>", "Review new book submissions before they appear on the public shelf.")}<div class="admin-counts"><article><span>REGISTERED ACCOUNTS</span><b>${counts.accounts}</b><small>students + desk team</small></article><article><span>AVAILABLE BOOKS</span><b>${counts.available}</b><small>approved and listed</small></article><article><span>NEEDS REVIEW</span><b>${counts.pending}</b><small>waiting for a decision</small></article><article><span>SOLD BOOKS</span><b>${counts.sold}</b><small>passed along already</small></article></div><div class="admin-shortcuts"><a href="${url("admin/listings")}"><span>${String(counts.pending).padStart(2, "0")}</span><b>Review book submissions</b><i>→</i></a><a href="${url("admin/accounts")}"><span>02</span><b>Manage accounts</b><i>→</i></a></div><div class="admin-latest"><div class="admin-section-head"><h2>Recently filed</h2><a href="${url("admin/listings")}">All listings ↗</a></div>${adminListingTable(all.slice().sort((a, b) => Number(b.status === "Pending approval") - Number(a.status === "Pending approval")).slice(0, 5), accounts)}</div></section>`,
     true,
@@ -560,9 +574,9 @@ function adminListingTable(rows, accounts) {
       const reviewActions = b.status === "Pending approval"
         ? `<button class="table-action approve-listing" data-id="${esc(b.id)}">Approve</button><button class="table-action danger decline-listing" data-id="${esc(b.id)}">Decline</button>`
         : b.status === "Declined"
-          ? `<button class="table-action approve-listing" data-id="${esc(b.id)}">Approve</button>`
+          ? '<span class="table-muted">Declined</span>'
           : `<select class="admin-status" data-id="${esc(b.id)}" aria-label="Set status for ${esc(b.title)}">${["Available", "Sold", "Hidden"].map((s) => `<option ${b.status === s ? "selected" : ""}>${s}</option>`).join("")}</select>`;
-      return `<tr class="${b.status === "Pending approval" ? "pending-row" : ""}"><td><b>${esc(b.title)}</b><small>${esc(b.course)}</small></td><td>${esc(o?.name || "Unknown")}</td><td>${esc(money(b.price))}</td><td>${stamp(b.status)}</td><td>${reviewActions}<a class="table-action" href="${url(`listing/edit/${b.id}`)}">Edit</a><button class="table-action danger admin-del" data-id="${esc(b.id)}">Delete</button></td></tr>`;
+      return `<tr class="${b.status === "Pending approval" ? "pending-row" : ""}"><td><b>${esc(b.title)}</b><small>${esc(b.course)}</small></td><td>${esc(o?.name || "Unknown")}</td><td>${esc(money(b.price))}</td><td>${stamp(b.status)}</td><td>${reviewActions}<button class="table-action danger admin-del" data-id="${esc(b.id)}">Delete</button></td></tr>`;
     })
     .join("")}</tbody></table></div>`;
 }
@@ -570,8 +584,12 @@ function bindAdminListingActions(rows, refresh) {
   document.querySelectorAll(".admin-status").forEach(
     (el) =>
       (el.onchange = async () => {
-        await api.adminListing(el.dataset.id, el.value);
-        refresh();
+        try {
+          await api.adminListing(el.dataset.id, el.value);
+          refresh();
+        } catch (error) {
+          window.alert(error.message || "Could not update this listing.");
+        }
       }),
   );
   document.querySelectorAll(".admin-del").forEach(
@@ -589,16 +607,33 @@ function bindAdminListingActions(rows, refresh) {
   document.querySelectorAll(".approve-listing,.decline-listing").forEach((el) => {
     el.onclick = async () => {
       const action = el.classList.contains("approve-listing") ? "approve" : "decline";
-      await api.adminListing(el.dataset.id, action);
-      refresh();
+      let reason = "";
+      if (action === "decline") {
+        reason = window.prompt("Why is this listing being declined?") ?? "";
+        if (!reason.trim()) return;
+      }
+      try {
+        await api.adminListing(el.dataset.id, action, reason.trim());
+        refresh();
+      } catch (error) {
+        window.alert(error.message || "Could not review this listing.");
+      }
     };
   });
 }
 async function adminListings() {
-  const rows = (await api.getListings({ includeHidden: true })).sort(
+  let rows, accounts;
+  try {
+    [rows, accounts] = await Promise.all([
+      api.getAdminListings(),
+      api.getAccounts(),
+    ]);
+  } catch (error) {
+    return adminLoadFailure(error);
+  }
+  rows.sort(
       (a, b) => Number(b.status === "Pending approval") - Number(a.status === "Pending approval"),
-    ),
-    accounts = await api.getAccounts();
+    );
   shell(
     `<section class="admin-page">${pageTitle("THE LIBRARY DESK · REVIEW QUEUE", "Approve the next <em>chapter.</em>", "New and updated student listings appear here until you approve or decline them.")}<div class="review-queue-count">${rows.filter((b) => b.status === "Pending approval").length} waiting for review</div><div class="admin-table-card">${adminListingTable(rows, accounts)}</div></section>`,
     true,
@@ -606,20 +641,41 @@ async function adminListings() {
   bindAdminListingActions(rows, () => adminListings());
 }
 async function adminAccounts() {
-  const accounts = await api.getAccounts();
+  let accounts;
+  try {
+    accounts = await api.getAccounts();
+  } catch (error) {
+    return adminLoadFailure(error);
+  }
   shell(
-    `<section class="admin-page">${pageTitle("THE LIBRARY DESK · PEOPLE", "The community <em>ledger.</em>", "Accounts and access, all in one place.")}<div class="admin-table-card"><div class="table-wrap"><table><thead><tr><th>STUDENT</th><th>CONTACT</th><th>ROLE</th><th>STATUS</th><th>ACTIONS</th></tr></thead><tbody>${accounts.map((a) => `<tr><td><b>${esc(a.name)}</b></td><td>${esc(a.email)}<small>${esc(a.phone)}</small></td><td>${esc(a.role)}</td><td><span class="account-status ${a.status === "Suspended" ? "suspended" : ""}">${esc(a.status)}</span></td><td>${a.role === "admin" ? '<span class="table-muted">Desk account</span>' : `<button class="table-action suspend-account" data-id="${esc(a.id)}">${a.status === "Suspended" ? "Restore" : "Suspend"}</button><button class="table-action danger delete-account" data-id="${esc(a.id)}">Delete</button>`}</td></tr>`).join("")}</tbody></table></div></div></section>`,
+    `<section class="admin-page">${pageTitle("THE LIBRARY DESK · PEOPLE", "The community <em>ledger.</em>", "Accounts and access, all in one place.")}<div class="admin-table-card"><div class="table-wrap"><table><thead><tr><th>STUDENT</th><th>CONTACT</th><th>ROLE</th><th>STATUS</th><th>ACTIONS</th></tr></thead><tbody>${accounts.map((a) => `<tr><td><b>${esc(a.name)}</b></td><td>${esc(a.email)}<small>${esc(a.phone)}</small></td><td><select class="account-role" data-id="${esc(a.id)}" aria-label="Role for ${esc(a.name)}" ${a.id === current()?.id ? "disabled" : ""}><option value="student" ${a.role === "student" ? "selected" : ""}>Student</option><option value="admin" ${a.role === "admin" ? "selected" : ""}>Admin</option></select></td><td><span class="account-status ${a.status === "Suspended" ? "suspended" : ""}">${esc(a.status)}</span></td><td>${a.id === current()?.id ? '<span class="table-muted">Your desk account</span>' : `<button class="table-action suspend-account" data-id="${esc(a.id)}">${a.status === "Suspended" ? "Restore" : "Suspend"}</button>${a.role === "admin" ? '<span class="table-muted">Desk account</span>' : `<button class="table-action danger delete-account" data-id="${esc(a.id)}">Delete</button>`}`}</td></tr>`).join("")}</tbody></table></div></div></section>`,
     true,
+  );
+  document.querySelectorAll(".account-role").forEach(
+    (el) =>
+      (el.onchange = async () => {
+        try {
+          await api.adminAccountRole(el.dataset.id, el.value);
+          await adminAccounts();
+        } catch (error) {
+          window.alert(error.message || "Could not update this account role.");
+          await adminAccounts();
+        }
+      }),
   );
   document.querySelectorAll(".suspend-account").forEach(
     (el) =>
       (el.onclick = async () => {
         const a = accounts.find((x) => x.id === el.dataset.id);
-        await api.adminAccount(
-          a.id,
-          a.status === "Suspended" ? "restore" : "suspend",
-        );
-        adminAccounts();
+          try {
+            await api.adminAccount(
+              a.id,
+              a.status === "Suspended" ? "restore" : "suspend",
+            );
+            adminAccounts();
+          } catch (error) {
+            window.alert(error.message || "Could not update this account.");
+          }
       }),
   );
   document.querySelectorAll(".delete-account").forEach(
@@ -627,7 +683,7 @@ async function adminAccounts() {
       (el.onclick = () =>
         confirmDialog(
           "Delete this account?",
-          "This demo removes the account. Account data cleanup is one of the backend decisions to confirm.",
+          "Accounts that still own listings or appear in inquiry history cannot be deleted.",
           async () => {
             await api.adminAccount(el.dataset.id, "delete");
             adminAccounts();
@@ -643,7 +699,11 @@ function confirmDialog(title, text, onConfirm) {
     .forEach((x) => (x.onclick = () => modal.close()));
   modal.querySelector("#modal-confirm").onclick = async () => {
     modal.close();
-    await onConfirm();
+    try {
+      await onConfirm();
+    } catch (error) {
+      window.alert(error.message || "That action could not be completed.");
+    }
   };
 }
 function denied() {
@@ -657,21 +717,22 @@ function notFound() {
   );
 }
 async function adminInquiries() {
-  const u = current(),
-    qs = (await api.getInquiries(u)).sort(
+  const u = current();
+  let qs;
+  try {
+    qs = await api.getAdminInquiries();
+  } catch (error) {
+    return adminLoadFailure(error);
+  }
+  qs.sort(
       (a, b) => new Date(b.createdAt) - new Date(a.createdAt),
-    ),
-    listings = await api.getListings({ includeHidden: true }),
-    accounts = await api.getAccounts();
+    );
   shell(
     `<section class="admin-page">${pageTitle("THE LIBRARY DESK · MODERATION", "Messages passed <em>along.</em>", "Review student inquiries across the exchange and remove unwanted messages.")}<div class="admin-inquiries">${
       qs.length
         ? qs
             .map((q) => {
-              const book = listings.find((x) => x.id === q.listingId),
-                sender = accounts.find((x) => x.id === q.senderId),
-                recipient = accounts.find((x) => x.id === q.recipientId);
-              return `<article class="inquiry-card"><div class="inquiry-top"><div><small>ABOUT THIS BOOK</small><h2>${esc(book?.title || "Removed listing")}</h2></div><time>${esc(date(q.createdAt))}</time></div><p class="inquiry-message">“${esc(q.message)}”</p><div class="inquiry-sender"><span>SENDER</span><b>${esc(sender?.name || "Unknown student")}</b><a href="mailto:${esc(sender?.email || "")}">${esc(sender?.email || "")}</a><span>TO</span><b>${esc(recipient?.name || "Unknown student")}</b></div><button class="table-action danger moderate-inquiry" data-id="${esc(q.id)}">Remove inquiry</button></article>`;
+              return `<article class="inquiry-card"><div class="inquiry-top"><div><small>ABOUT THIS BOOK</small><h2>${esc(q.listingTitle || "Removed listing")}</h2></div><time>${esc(date(q.createdAt))}</time></div><p class="inquiry-message">“${esc(q.message)}”</p><div class="inquiry-sender"><span>SENDER</span><b>${esc(q.sender?.name || "Unknown student")}</b><a href="mailto:${esc(q.sender?.email || "")}">${esc(q.sender?.email || "")}</a><span>TO</span><b>${esc(q.recipient?.name || "Unknown student")}</b></div><button class="table-action danger moderate-inquiry" data-id="${esc(q.id)}">Remove inquiry</button></article>`;
             })
             .join("")
         : `<div class="empty-state"><h3>No inquiries to review.</h3><p>New student messages will appear here.</p></div>`
