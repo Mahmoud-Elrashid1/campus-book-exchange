@@ -1,0 +1,14 @@
+# Environment secrets
+backend/.env
+backend/.env.*
+!backend/.env.example
+
+# Node.js dependencies and logs
+node_modules/
+backend/node_modules/
+npm-debug.log*
+
+# Local development and editor files
+.wrangler/
+.DS_Store
+Thumbs.db

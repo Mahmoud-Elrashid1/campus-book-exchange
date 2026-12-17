@@ -1,4 +1,4 @@
-import { createBookImageUploadSignature } from "../services/cloudinary.service.js";
+import { createImageUploadSignature } from "../services/cloudinary.service.js";
 import { validateUploadSignatureRequest } from "../validators/uploads.validation.js";
 
 export function createUploadSignature(req, res, next) {
@@ -16,7 +16,9 @@ export function createUploadSignature(req, res, next) {
   }
 
   try {
-    return res.status(200).json({ data: createBookImageUploadSignature() });
+    return res
+      .status(200)
+      .json({ data: createImageUploadSignature(validation.purpose) });
   } catch (error) {
     return next(error);
   }

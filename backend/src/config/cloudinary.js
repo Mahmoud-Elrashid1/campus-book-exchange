@@ -18,3 +18,4 @@ export function getCloudinary() {
 }
 
 export const CLOUDINARY_BOOKS_FOLDER = "campus-book-exchange/books";
+export const CLOUDINARY_AVATARS_FOLDER = "campus-book-exchange/avatars";

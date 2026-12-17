@@ -19,7 +19,7 @@ For a local preview only, set `DEMO_ADMIN_NAME`, `DEMO_ADMIN_EMAIL`, `DEMO_ADMIN
 
 ## Cloudinary
 
-Set `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET`, and `CLOUDINARY_UPLOAD_PRESET` in the API environment. Configure the named Cloudinary preset as a signed image-upload preset, restrict it to JPEG, PNG, and WebP, and set the maximum file size to 2 MB. In dynamic-folder mode, the API signs a server-selected asset folder, unique public ID, overwrite protection, preset, and timestamp. Never expose `CLOUDINARY_API_SECRET` to the browser.
+Set `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET`, and `CLOUDINARY_UPLOAD_PRESET` in the API environment. Configure the named Cloudinary preset as a signed image-upload preset, restrict it to JPEG, PNG, and WebP, and set the maximum file size to 2 MB. In dynamic-folder mode, the API signs server-selected book or avatar folders, unique public IDs, overwrite protection, preset, and timestamp. Never expose `CLOUDINARY_API_SECRET` to the browser.
 
 The upload endpoint is `POST /api/uploads/signature`. It is mounted behind the shared session and authentication middleware in `src/app.js`.
 
@@ -37,6 +37,14 @@ Every `/api/admin` endpoint requires a valid session and the `admin` role. The c
 - `PATCH /api/admin/accounts/:id/role` — body `{ "role": "student" | "admin" }`; the final admin cannot be demoted.
 - `DELETE /api/admin/accounts/:id` — remove an account only when it has no listing or inquiry references; the final admin and the signed-in admin cannot be deleted.
 - `GET /api/admin/inquiries` and `DELETE /api/admin/inquiries/:id` — review or remove inquiries.
+
+## Student profile and inquiries
+
+These routes require a signed-in student session. Inquiry inbox queries are scoped to the signed-in user's sender and recipient IDs in PostgreSQL; the client cannot request another user's inbox.
+
+- `PATCH /api/users/me` — update the signed-in student's name, phone, and optional profile image.
+- `POST /api/inquiries` — send a message with `{ "listingId": "<uuid>", "message": "..." }`. Only available listings owned by another student can receive inquiries.
+- `GET /api/inquiries` — return the signed-in student's sent and received messages, including the book title and participant contact details needed to arrange an exchange.
 
 ## Cloudflare Pages proxy
 

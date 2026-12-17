@@ -4,6 +4,8 @@ import catalogRoutes from "./routes/catalog.routes.js";
 import uploadsRoutes from "./routes/uploads.routes.js";
 import adminRoutes from "./routes/admin.routes.js";
 import listingsRoutes from "./routes/listings.routes.js";
+import usersRoutes from "./routes/users.routes.js";
+import inquiriesRoutes from "./routes/inquiries.routes.js";
 import { requireAuth } from "./middleware/requireAuth.js";
 import { sessionMiddleware } from "./config/session.js";
 
@@ -21,6 +23,8 @@ app.get("/api/health", (_req, res) => {
 app.use("/api/auth", authRoutes);
 app.use("/api/catalog", catalogRoutes);
 app.use("/api/listings", listingsRoutes);
+app.use("/api/users", usersRoutes);
+app.use("/api/inquiries", inquiriesRoutes);
 app.use("/api/admin", adminRoutes);
 app.use("/api/uploads", requireAuth, uploadsRoutes);
 

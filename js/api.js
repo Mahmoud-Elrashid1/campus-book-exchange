@@ -87,17 +87,17 @@ async function studentListingsRequest(path = "", { method = "GET", body } = {}) 
   return result.data;
 }
 
-async function uploadBookImage(file) {
+async function uploadCloudinaryImage(file, purpose) {
   const signatureResponse = await fetch("/api/uploads/signature", {
     method: "POST",
     credentials: "same-origin",
     headers: { "Content-Type": "application/json" },
-    body: "{}",
+    body: JSON.stringify({ purpose }),
   });
   const signatureResult = await signatureResponse.json().catch(() => ({}));
   if (!signatureResponse.ok) {
     throw new Error(
-      signatureResult.error?.message || "Could not prepare the book photo upload.",
+      signatureResult.error?.message || "Could not prepare the image upload.",
     );
   }
 
@@ -119,11 +119,11 @@ async function uploadBookImage(file) {
   const result = await response.json().catch(() => ({}));
   if (!response.ok || !result.secure_url || !result.public_id) {
     throw new Error(
-      result.error?.message || "Cloudinary could not upload this book photo.",
+      result.error?.message || "Cloudinary could not upload this image.",
     );
   }
 
-  return { cover: result.secure_url, coverPublicId: result.public_id };
+  return { url: result.secure_url, publicId: result.public_id };
 }
 
 let listings = structuredClone(initialListings);
@@ -195,7 +195,12 @@ function getDemoCatalog(filters = {}) {
 
 export const api = {
   async uploadBookImage(file) {
-    return uploadBookImage(file);
+    const uploaded = await uploadCloudinaryImage(file, "book");
+    return { cover: uploaded.url, coverPublicId: uploaded.publicId };
+  },
+  async uploadProfileImage(file) {
+    const uploaded = await uploadCloudinaryImage(file, "avatar");
+    return { avatar: uploaded.url, avatarPublicId: uploaded.publicId };
   },
   // Public catalog (real API): browse, search, filter, sort, paginate.
   async getCatalog(filters = {}) {
@@ -217,8 +222,26 @@ export const api = {
     try {
       return (await catalogRequest(`/${encodeURIComponent(id)}`)).data;
     } catch (error) {
-      if (error.status === 404 || error.status === 400) return null;
-      throw error;
+      const demoBook = listings.find((book) => String(book.id) === String(id));
+      if (!demoBook) {
+        if (error.status === 404 || error.status === 400) return null;
+        throw error;
+      }
+
+      const owner = accounts.find(
+        (account) => String(account.id) === String(demoBook.ownerId),
+      );
+      return {
+        ...structuredClone(demoBook),
+        isDemo: true,
+        seller: owner
+          ? {
+              id: owner.id,
+              name: owner.name,
+              avatar: owner.avatar || "",
+            }
+          : null,
+      };
     }
   },
 
@@ -367,15 +390,36 @@ export const api = {
   },
 
   async updateProfile(id, data) {
-    await wait(null);
-    const row = accounts.find((x) => x.id === id);
-
-    if (!row) throw Error("Account not found.");
-    Object.assign(row, data);
-    return structuredClone(row);
+    const response = await fetch("/api/users/me", {
+      method: "PATCH",
+      credentials: "same-origin",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(data),
+    });
+    const result = await response.json().catch(() => ({}));
+    if (!response.ok) {
+      const error = new Error(result.error?.message || "Could not update profile.");
+      error.fields = result.error?.fields || {};
+      throw error;
+    }
+    return result.data;
   },
 
   async sendInquiry(data, sender) {
+    if (sender?.id) {
+      const response = await fetch("/api/inquiries", {
+        method: "POST",
+        credentials: "same-origin",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(data),
+      });
+      const result = await response.json().catch(() => ({}));
+      if (!response.ok) {
+        throw new Error(result.error?.message || "Could not send inquiry.");
+      }
+      return result.data;
+    }
+
     await wait(null);
     const listing = listings.find((x) => x.id === data.listingId);
 
@@ -398,6 +442,17 @@ export const api = {
   },
 
   async getInquiries(user) {
+    if (user?.id) {
+      const response = await fetch("/api/inquiries", {
+        credentials: "same-origin",
+      });
+      const result = await response.json().catch(() => ({}));
+      if (!response.ok) {
+        throw new Error(result.error?.message || "Could not load inbox.");
+      }
+      return result.data;
+    }
+
     await wait(null);
     return structuredClone(
       inquiries.filter(

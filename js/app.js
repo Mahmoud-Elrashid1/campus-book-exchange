@@ -485,17 +485,23 @@ async function listingForm(id) {
   };
 }
 async function inbox() {
-  const u = current(),
-    qs = await api.getInquiries(u),
-    all = await api.getListings({ includeHidden: true }),
-    accounts = await api.getAccounts();
+  const u = current();
+  let qs;
+  try {
+    qs = await api.getInquiries(u);
+  } catch (error) {
+    shell(
+      `<section class="workspace-page">${pageTitle("NOTES PASSED ALONG", "Your inbox couldn’t load.", esc(error.message || "Please try again."))}<button class="button" id="retry-inbox">Try again</button></section>`,
+    );
+    document.querySelector("#retry-inbox").onclick = inbox;
+    return;
+  }
   const received = qs.filter((q) => q.recipientId === u.id);
   const sent = qs.filter((q) => q.senderId === u.id);
   const inquiryCards = (rows, direction) => rows.length
     ? rows.map((q) => {
-        const other = accounts.find((x) => x.id === (direction === "received" ? q.senderId : q.recipientId));
-        const book = all.find((x) => x.id === q.listingId);
-        return `<article class="inquiry-card"><div class="inquiry-top"><div><small>ABOUT THIS BOOK</small><h2>${esc(book?.title || "Removed listing")}</h2></div><time>${esc(date(q.createdAt))}</time></div><p class="inquiry-message">“${esc(q.message)}”</p><div class="inquiry-sender"><span>${direction === "received" ? "FROM" : "SENT TO"}</span><b>${esc(other?.name || "Campus student")}</b>${direction === "received" ? `<a href="mailto:${esc(other?.email || "")}">${esc(other?.email || "")}</a><a href="tel:${esc(other?.phone || "")}">${esc(other?.phone || "")}</a>` : `<span class="inquiry-status">Inquiry sent</span>`}</div></article>`;
+        const other = direction === "received" ? q.sender : q.recipient;
+        return `<article class="inquiry-card"><div class="inquiry-top"><div><small>ABOUT THIS BOOK</small><h2>${esc(q.listingTitle || "Removed listing")}</h2></div><time>${esc(date(q.createdAt))}</time></div><p class="inquiry-message">“${esc(q.message)}”</p><div class="inquiry-sender"><span>${direction === "received" ? "FROM" : "SENT TO"}</span><b>${esc(other?.name || "Campus student")}</b>${direction === "received" ? `<a href="mailto:${esc(other?.email || "")}">${esc(other?.email || "")}</a><a href="tel:${esc(other?.phone || "")}">${esc(other?.phone || "")}</a>` : `<span class="inquiry-status">Inquiry sent</span>`}</div></article>`;
       }).join("")
     : `<div class="empty-state"><span class="empty-doodle">✉</span><h3>${direction === "received" ? "No notes yet." : "No inquiries sent yet."}</h3><p>${direction === "received" ? "When someone asks about your book, their message will land right here." : "When you contact a seller, your message will be saved here."}</p>${direction === "sent" ? `<a class="button" href="${url("")}">Browse the shelf</a>` : ""}</div>`;
   const activeTab = new URLSearchParams(location.hash.split("?")[1] || "").get("view") === "sent" ? "sent" : "received";
@@ -514,7 +520,7 @@ async function profile() {
         .toUpperCase(),
     );
   shell(
-    `<section class="workspace-page profile-page">${pageTitle("YOUR DETAILS", "A little about <em>you.</em>", "Update the details you share with other students.")}<form id="profile-form" class="profile-form"><div class="profile-photo-field"><div id="profile-avatar" class="profile-avatar">${u.avatar ? `<img src="${esc(u.avatar)}" alt="Your profile picture">` : initials}</div><label class="field" for="avatar">Profile picture<input id="avatar" name="avatarFile" type="file" accept="image/*"><small>Optional · JPG, PNG, or WebP · up to 2 MB</small></label></div>${formField("Full name", "name", "text", { required: true, value: u.name, autocomplete: "name" })}${formField("Phone number", "phone", "tel", { required: true, value: u.phone, autocomplete: "tel" })}<p class="form-error" id="form-error" aria-live="polite"></p><p class="form-success" id="form-success" aria-live="polite"></p><button type="submit" class="button">Save profile ${icon("arrow")}</button></form></section>`,
+    `<section class="workspace-page profile-page">${pageTitle("YOUR DETAILS", "A little about <em>you.</em>", "Update the details you share with other students.")}<form id="profile-form" class="profile-form"><div class="profile-photo-field"><div id="profile-avatar" class="profile-avatar">${u.avatar ? `<img src="${esc(u.avatar)}" alt="Your profile picture">` : initials}</div><label class="field" for="avatar">Profile picture<input id="avatar" name="avatarFile" type="file" accept="image/jpeg,image/png,image/webp"><small>Optional · JPG, PNG, or WebP · up to 2 MB</small></label></div>${formField("Full name", "name", "text", { required: true, value: u.name, autocomplete: "name" })}${formField("Phone number", "phone", "tel", { required: true, value: u.phone, autocomplete: "tel" })}<p class="form-error" id="form-error" aria-live="polite"></p><p class="form-success" id="form-success" aria-live="polite"></p><button type="submit" class="button">Save profile ${icon("arrow")}</button></form></section>`,
   );
   const file = document.querySelector("#avatar");
   file.onchange = () => {
@@ -526,9 +532,9 @@ async function profile() {
       file.value = "";
       return;
     }
-    if (!image.type.startsWith("image/")) {
+    if (!new Set(["image/jpeg", "image/png", "image/webp"]).has(image.type)) {
       document.querySelector("#form-error").textContent =
-        "Choose an image file.";
+        "Choose a JPG, PNG, or WebP image.";
       file.value = "";
       return;
     }
@@ -559,14 +565,12 @@ async function profile() {
       btn.textContent = "Saving…";
       const image = file.files?.[0];
       if (image) {
-        d.avatar = await new Promise((resolve, reject) => {
-          const reader = new FileReader();
-          reader.onload = () => resolve(reader.result);
-          reader.onerror = () =>
-            reject(new Error("Could not read that image."));
-          reader.readAsDataURL(image);
-        });
-      } else d.avatar = u.avatar || "";
+        btn.textContent = "Uploading photo…";
+        Object.assign(d, await api.uploadProfileImage(image));
+      } else {
+        d.avatar = u.avatar || "";
+        d.avatarPublicId = u.avatarPublicId || "";
+      }
       const next = await api.updateProfile(u.id, d);
       setUser(next);
       success.textContent = "Your profile is saved.";
