@@ -55,8 +55,8 @@
 @media(max-width:760px){.admin-guide-steps{grid-template-columns:1fr;gap:10px}}
 
 /* Admin book catalog and upload controls. */
-.admin-shell .main-nav a[href="#/listing/new"]{padding:8px 10px;background:var(--mustard);color:var(--ink);border:1px solid var(--mustard);font-weight:600}
-.admin-shell .main-nav a[href="#/listing/new"]:hover{background:var(--paper);border-color:var(--paper)}
+.admin-shell .main-nav a.active{padding:8px 10px;background:var(--mustard);color:var(--ink);border:1px solid var(--mustard);font-weight:600}
+.admin-shell .main-nav a.active:hover{background:var(--paper);border-color:var(--paper)}
 .admin-listings-toolbar{display:flex;align-items:center;justify-content:space-between;gap:20px;margin:22px 0 0;padding:16px 0;border-top:1px solid rgba(242,233,216,.3);border-bottom:1px solid rgba(242,233,216,.3)}
 .admin-listings-toolbar>div{display:grid;grid-template-columns:auto 1fr;align-items:baseline;gap:0 7px}
 .admin-listings-toolbar>div>b{color:var(--mustard);font:600 22px var(--display)}

@@ -108,7 +108,7 @@
       <section><span>BUYER · THE STUDENT ASKING</span><b>{{senderName}}</b><a href="mailto:{{senderEmail}}?subject={{subject}}&body={{body}}">Email buyer</a>{{{senderPhoneMarkup}}}</section>
       <section><span>BOOK OWNER</span><b>{{recipientName}}</b><a href="mailto:{{recipientEmail}}">Email owner</a>{{{recipientPhoneMarkup}}}</section>
     </div>
-    <div class="admin-inquiry-actions"><a class="button small admin-contact-primary" href="mailto:{{senderEmail}}?subject={{subject}}&body={{body}}">Contact the buyer</a><button class="table-action danger moderate-inquiry" data-id="{{id}}">Remove inquiry</button></div>
+    <div class="admin-inquiry-actions"><a class="button small admin-contact-primary" href="{{contactBuyerHref}}" {{{contactBuyerTargetAttrs}}}>{{contactBuyerLabel}}</a><button class="table-action danger moderate-inquiry" data-id="{{id}}">Remove inquiry</button></div>
   </article>
 </template>
 <template id="admin-inquiry-phone"><a href="tel:{{phone}}">{{label}} · {{phone}}</a></template>

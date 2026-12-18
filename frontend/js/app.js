@@ -79,10 +79,17 @@ function cleanProfilePhone(value = "") {
   return String(value).replace(/[^+()\d\s.-]/g, "").trim();
 }
 
+function whatsappNumber(value = "") {
+  const digits = cleanProfilePhone(value).replace(/\D/g, "");
+  if (!digits) return "";
+  if (digits.startsWith("00")) return digits.slice(2);
+  if (digits.startsWith("0")) return `20${digits.slice(1)}`;
+  return digits;
+}
+
 function cleanListingText(value = "") {
   return String(value ?? "")
-    .replace(/["'“”‘’]*=["'“”‘’]*/g, "")
-    .replace(/^[\s"'“”‘’]+|[\s"'“”‘’]+$/g, "")
+    .replace(/["'“”‘’=]/g, "")
     .trim();
 }
 
@@ -115,6 +122,7 @@ function pageTitle(kicker, title, description = "", emphasized = false) {
 
 function header() {
   const user = current();
+  const activeRoute = decodeURIComponent(location.hash.replace(/^#\/?/, "")).split("?")[0];
   const links = [{ href: url(""), label: "Browse" }];
   if (!user) links.push({ href: url("signin"), label: "Sign in" });
   if (user?.role === "student") {
@@ -133,7 +141,16 @@ function header() {
       { href: url("admin/inquiries"), label: "Messages" },
     );
   }
-  const navLinks = links.map((link) => view("nav-link", link)).join("") +
+  const navLinks = links.map((link) => {
+    const linkRoute = link.href.replace(/^#\/?/, "").split("?")[0];
+    const active = linkRoute === activeRoute ||
+      (linkRoute === "listing/new" && activeRoute.startsWith("listing/edit/"));
+    return view("nav-link", {
+      ...link,
+      activeClass: active ? "active" : "",
+      ariaCurrent: active ? 'aria-current="page"' : "",
+    });
+  }).join("") +
     (user ? view("nav-signout") : "");
   const accountActions = user
     ? view("user-actions", {
@@ -603,6 +620,16 @@ async function listingForm(id) {
     submitText: submitLabel,
     arrowIcon: icon("arrow"),
   }));
+  const listingFormElement = document.querySelector("#listing-form");
+  listingFormElement.autocomplete = "off";
+  listingFormElement.querySelectorAll('[name="title"], [name="author"], [name="course"], [name="isbn"], [name="price"], [name="description"]').forEach((field) => {
+    field.value = cleanListingText(field.value);
+    field.autocomplete = "off";
+    field.addEventListener("input", () => {
+      const cleanValue = cleanListingText(field.value);
+      if (field.value !== cleanValue) field.value = cleanValue;
+    });
+  });
   const fileInput = document.querySelector("#cover");
   fileInput.onchange = () => {
     const file = fileInput.files?.[0];
@@ -1069,6 +1096,11 @@ async function adminInquiries() {
         recipientPhone: cleanProfilePhone(item.recipient?.phone),
         subject: encodeURIComponent(`Campus Book Exchange inquiry: ${cleanListingText(item.listingTitle) || "book"}`),
         body: encodeURIComponent(`Hello ${cleanProfileName(item.sender?.name) || "there"},\n\nI’m following up about your inquiry for ${cleanListingText(item.listingTitle) || "a book"}: “${item.message}”`),
+        contactBuyerHref: whatsappNumber(item.sender?.phone)
+          ? `https://wa.me/${whatsappNumber(item.sender.phone)}?text=${encodeURIComponent(`Hi ${cleanProfileName(item.sender?.name) || "there"}, I’m contacting you about your inquiry for ${cleanListingText(item.listingTitle) || "a book"}.`)}`
+          : `mailto:${item.sender?.email || ""}?subject=${encodeURIComponent(`Campus Book Exchange inquiry: ${cleanListingText(item.listingTitle) || "book"}`)}&body=${encodeURIComponent(`Hello ${cleanProfileName(item.sender?.name) || "there"},\n\nI’m following up about your inquiry for ${cleanListingText(item.listingTitle) || "a book"}.`)}`,
+        contactBuyerTargetAttrs: whatsappNumber(item.sender?.phone) ? 'target="_blank" rel="noopener noreferrer"' : "",
+        contactBuyerLabel: whatsappNumber(item.sender?.phone) ? "Message buyer on WhatsApp" : "Email the buyer",
         senderPhoneMarkup: cleanProfilePhone(item.sender?.phone)
           ? view("admin-inquiry-phone", { phone: cleanProfilePhone(item.sender.phone), label: "Call buyer" })
           : "",

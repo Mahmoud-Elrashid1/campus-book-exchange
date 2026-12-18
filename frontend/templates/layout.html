@@ -33,7 +33,7 @@
   </footer>
 </template>
 
-<template id="nav-link"><a href="{{href}}">{{label}}</a></template>
+<template id="nav-link"><a class="{{activeClass}}" href="{{href}}" {{{ariaCurrent}}}>{{label}}</a></template>
 <template id="nav-signout"><button class="mobile-nav-signout" id="mobile-signout">Sign out</button></template>
 <template id="guest-actions"><a class="button small" href="#/register">Join the shelf {{{arrowIcon}}}</a></template>
 <template id="user-actions"><a class="account-link" href="{{profileHref}}">{{firstName}} <span>⌄</span></a><button class="text-button" id="signout">Sign out</button></template>
