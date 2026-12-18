@@ -1,5 +1,6 @@
 <template id="admin-home">
   <section class="admin-page">
+    {{{backLink}}}
     {{{titleMarkup}}}
     <div class="admin-counts">
       <article><span>REGISTERED ACCOUNTS</span><b>{{accounts}}</b><small>students + desk team</small></article>
@@ -21,6 +22,7 @@
 
 <template id="admin-listings-page">
   <section class="admin-page">
+    {{{backLink}}}
     {{{titleMarkup}}}
     <div class="admin-listings-toolbar">
       <div><b>{{pendingCount}}</b><span> {{pendingLabel}}</span><small>Student submissions are reviewed here. Admin-added books are published immediately.</small></div>
@@ -31,22 +33,17 @@
 </template>
 
 <template id="admin-listing-table">
-  <div class="table-wrap">
-    <table class="admin-listings-table">
-      <thead><tr><th>BOOK</th><th>OWNER</th><th>PRICE</th><th>STATUS</th><th>ACTIONS</th></tr></thead>
-      <tbody>{{{rows}}}</tbody>
-    </table>
-  </div>
+  <div class="admin-listings-list" aria-label="Book listings">{{{rows}}}</div>
 </template>
 
 <template id="admin-listing-row">
-  <tr class="{{rowClass}}">
-    <td><div class="admin-book-cell">{{{coverMarkup}}}<div><b>{{title}}</b><small>{{course}}</small></div></div></td>
-    <td>{{owner}}</td>
-    <td>{{price}}</td>
-    <td>{{{stamp}}}</td>
-    <td class="admin-listing-actions"><a class="table-action admin-edit" href="{{editHref}}">Edit details / photo</a>{{{actions}}}<button class="table-action danger admin-del" data-id="{{id}}">Delete</button></td>
-  </tr>
+  <article class="admin-listing-card {{rowClass}}">
+    <div class="admin-book-cell">{{{coverMarkup}}}<div><span class="admin-listing-label">BOOK</span><b>{{title}}</b><small>{{course}}</small></div></div>
+    <div class="admin-listing-owner"><span class="admin-listing-label">LISTED BY</span><b>{{owner}}</b></div>
+    <div class="admin-listing-price"><span class="admin-listing-label">PRICE</span><b>{{price}}</b></div>
+    <div class="admin-listing-state"><span class="admin-listing-label">STATUS</span>{{{stamp}}}</div>
+    <div class="admin-listing-actions"><span class="admin-listing-label">ACTIONS</span><div class="admin-listing-action-buttons"><a class="table-action admin-edit" href="{{editHref}}">Edit details / photo</a>{{{actions}}}<button class="table-action danger admin-del" data-id="{{id}}">Delete</button></div></div>
+  </article>
 </template>
 <template id="admin-book-photo"><img class="admin-book-photo" src="{{cover}}" alt="Cover of {{title}}" loading="lazy"></template>
 <template id="admin-book-photo-placeholder"><span class="admin-book-photo-placeholder" aria-hidden="true">{{initials}}</span></template>
@@ -60,6 +57,7 @@
 
 <template id="admin-accounts-page">
   <section class="admin-page admin-accounts-page">
+    {{{backLink}}}
     {{{titleMarkup}}}
     <aside class="admin-account-guide" aria-labelledby="admin-account-guide-title">
       <div>
@@ -100,14 +98,18 @@
 <template id="admin-account-delete"><button class="table-action danger delete-account" data-id="{{id}}">Delete</button></template>
 
 <template id="admin-inquiries-page">
-  <section class="admin-page">{{{titleMarkup}}}<div class="admin-inquiries">{{{inquiries}}}</div></section>
+  <section class="admin-page">{{{backLink}}}{{{titleMarkup}}}<div class="admin-inquiries">{{{inquiries}}}</div></section>
 </template>
 <template id="admin-inquiry-card">
   <article class="inquiry-card">
     <div class="inquiry-top"><div><small>ABOUT THIS BOOK</small><h2>{{title}}</h2></div><time>{{date}}</time></div>
     <p class="inquiry-message">“{{message}}”</p>
-    <div class="inquiry-sender"><span>SENDER</span><b>{{senderName}}</b><a href="mailto:{{senderEmail}}">{{senderEmail}}</a><span>TO</span><b>{{recipientName}}</b></div>
-    <button class="table-action danger moderate-inquiry" data-id="{{id}}">Remove inquiry</button>
+    <div class="admin-inquiry-people">
+      <section><span>BUYER · THE STUDENT ASKING</span><b>{{senderName}}</b><a href="mailto:{{senderEmail}}?subject={{subject}}&body={{body}}">Email buyer</a>{{{senderPhoneMarkup}}}</section>
+      <section><span>BOOK OWNER</span><b>{{recipientName}}</b><a href="mailto:{{recipientEmail}}">Email owner</a>{{{recipientPhoneMarkup}}}</section>
+    </div>
+    <div class="admin-inquiry-actions"><a class="button small admin-contact-primary" href="mailto:{{senderEmail}}?subject={{subject}}&body={{body}}">Contact the buyer</a><button class="table-action danger moderate-inquiry" data-id="{{id}}">Remove inquiry</button></div>
   </article>
 </template>
+<template id="admin-inquiry-phone"><a href="tel:{{phone}}">{{label}} · {{phone}}</a></template>
 <template id="empty-admin-inquiries"><div class="empty-state"><h3>No inquiries to review.</h3><p>New student messages will appear here.</p></div></template>

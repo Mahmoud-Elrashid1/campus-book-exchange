@@ -1,5 +1,5 @@
 <template id="my-listings">
-  <section class="workspace-page">{{{titleMarkup}}}<div class="workspace-actions"><span class="result-count">{{countText}}</span><a class="button" href="#/listing/new">＋ Add a book</a></div>{{{listingsMarkup}}}</section>
+  <section class="workspace-page">{{{backLink}}}{{{titleMarkup}}}<div class="workspace-actions"><span class="result-count">{{countText}}</span><a class="button" href="#/listing/new">＋ Add a book</a></div>{{{listingsMarkup}}}</section>
 </template>
 <template id="listings-list"><div class="my-listings">{{{cards}}}</div></template>
 <template id="my-listing-card">
@@ -34,12 +34,12 @@
 </template>
 <template id="condition-field"><label class="field" for="condition">Condition<select id="condition" name="condition" required>{{{options}}}</select><small class="field-error" data-error="condition"></small></label></template>
 <template id="textarea-field"><label class="field wide" for="description">Description<textarea id="description" name="description" rows="4" required placeholder="Any notes that will help the next reader?">{{value}}</textarea><small class="field-error" data-error="description"></small></label></template>
-<template id="inbox-page"><section class="workspace-page">{{{titleMarkup}}}<div class="inbox-tabs" role="tablist" aria-label="Inquiry folders">{{{tabs}}}</div><div class="inbox-list">{{{cards}}}</div></section></template>
+<template id="inbox-page"><section class="workspace-page">{{{backLink}}}{{{titleMarkup}}}<div class="inbox-tabs" role="tablist" aria-label="Inquiry folders">{{{tabs}}}</div><div class="inbox-list">{{{cards}}}</div></section></template>
 <template id="inbox-tab"><a role="tab" aria-selected="{{selected}}" class="{{className}}" href="{{href}}">{{label}} <span>{{count}}</span></a></template>
 <template id="inquiry-card"><article class="inquiry-card"><div class="inquiry-top"><div><small>ABOUT THIS BOOK</small><h2>{{title}}</h2></div><time>{{date}}</time></div><p class="inquiry-message">“{{message}}”</p><div class="inquiry-sender"><span>{{directionLabel}}</span><b>{{otherName}}</b>{{{contactMarkup}}}</div></article></template>
 <template id="inquiry-contact"><a href="mailto:{{email}}">{{email}}</a><a href="tel:{{phone}}">{{phone}}</a></template>
 <template id="inquiry-sent"><span class="inquiry-status">Inquiry sent</span></template>
 <template id="empty-inbox"><div class="empty-state"><span class="empty-doodle">✉</span><h3>{{title}}</h3><p>{{message}}</p>{{{browseLink}}}</div></template>
 <template id="browse-link"><a class="button" href="#/">Browse the shelf</a></template>
-<template id="profile-page"><section class="workspace-page profile-page">{{{titleMarkup}}}<form id="profile-form" class="profile-form"><div class="profile-photo-field"><div id="profile-avatar" class="profile-avatar">{{{avatarMarkup}}}</div><div class="field"><label for="avatar">Profile picture</label><input id="avatar" name="avatarFile" type="file" accept="image/jpeg,image/png,image/webp"><small>Optional · JPG, PNG, or WebP · up to 2 MB</small></div></div>{{{fields}}}<p class="form-error" id="form-error" aria-live="polite"></p><p class="form-success" id="form-success" aria-live="polite"></p><button type="submit" class="button">Save profile {{{arrowIcon}}}</button></form></section></template>
+<template id="profile-page"><section class="workspace-page profile-page">{{{backLink}}}{{{titleMarkup}}}<form id="profile-form" class="profile-form"><div class="profile-photo-field"><div id="profile-avatar" class="profile-avatar">{{{avatarMarkup}}}</div><div class="field"><label for="avatar">Profile picture</label><input id="avatar" name="avatarFile" type="file" accept="image/jpeg,image/png,image/webp"><small>Optional · JPG, PNG, or WebP · up to 2 MB</small></div></div>{{{fields}}}<p class="form-error" id="form-error" aria-live="polite"></p><p class="form-success" id="form-success" aria-live="polite"></p><button type="submit" class="button">Save profile {{{arrowIcon}}}</button></form></section></template>
 <template id="profile-avatar-image"><img class="profile-avatar-image" src="{{avatar}}" alt="{{alt}}"></template>

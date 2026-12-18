@@ -79,6 +79,13 @@ function cleanProfilePhone(value = "") {
   return String(value).replace(/[^+()\d\s.-]/g, "").trim();
 }
 
+function cleanListingText(value = "") {
+  return String(value ?? "")
+    .replace(/["'“”‘’]*=["'“”‘’]*/g, "")
+    .replace(/^[\s"'“”‘’]+|[\s"'“”‘’]+$/g, "")
+    .trim();
+}
+
 const url = (path) => `#/${path}`;
 
 function go(path) {
@@ -513,8 +520,8 @@ async function myListings() {
     return view("my-listing-card", {
       coverMarkup: cover(book),
       statusMarkup: statusStamp(book.status),
-      course: book.course || "",
-      title: book.title,
+      course: cleanListingText(book.course),
+      title: cleanListingText(book.title) || "Untitled book",
       price: money(book.price),
       condition: book.condition,
       reviewNote,
@@ -524,6 +531,7 @@ async function myListings() {
     });
   }).join("");
   shell(view("my-listings", {
+    backLink: view("shelf-back-link"),
     titleMarkup: pageTitle("YOUR STUDENT SHELF", "Your books, your way.", "List a book for review, then manage its status once it’s approved.", true),
     countText: `${rows.length} ${rows.length === 1 ? "listing" : "listings"} filed`,
     listingsMarkup: rows.length ? view("listings-list", { cards }) : view("empty-listings"),
@@ -561,10 +569,10 @@ async function listingForm(id) {
     : { title: "", author: "", isbn: "", course: "", condition: "", description: "", price: "", cover: "", color: "#E4472B" };
   if (edit && (!book || (user.role !== "admin" && book.ownerId !== user.id))) return denied();
   const fields = [
-    formField("Book title", "title", "text", { required: true, value: book.title, wide: true, placeholder: "The name on the cover" }),
-    formField("Author", "author", "text", { value: book.author, placeholder: "If known" }),
-    formField("Course code", "course", "text", { value: book.course, placeholder: "e.g. CS-301" }),
-    formField("ISBN", "isbn", "text", { value: book.isbn, placeholder: "Optional" }),
+    formField("Book title", "title", "text", { required: true, value: cleanListingText(book.title), wide: true, placeholder: "e.g. The Shining" }),
+    formField("Author", "author", "text", { value: cleanListingText(book.author), placeholder: "e.g. Stephen King" }),
+    formField("Course code", "course", "text", { value: cleanListingText(book.course), placeholder: "e.g. CS-301" }),
+    formField("ISBN", "isbn", "text", { value: cleanListingText(book.isbn), placeholder: "Optional" }),
     view("condition-field", {
       options: ["", "New", "Like new", "Good", "Fair", "Worn"].map((condition) => view("option", {
         label: condition || "Choose one",
@@ -572,8 +580,8 @@ async function listingForm(id) {
         selected: book.condition === condition ? "selected" : "",
       })).join(""),
     }),
-    formField("Price (EGP)", "price", "number", { required: true, value: book.price, min: 0, placeholder: "0 means free" }),
-    view("textarea-field", { value: book.description || "" }),
+    formField("Price (EGP)", "price", "number", { required: true, value: cleanListingText(book.price), min: 0, placeholder: "e.g. 250 · enter 0 for free" }),
+    view("textarea-field", { value: cleanListingText(book.description) }),
   ].join("");
   const submitLabel = isAdmin
     ? (edit ? "Save book changes" : "Add book to catalog")
@@ -613,13 +621,17 @@ async function listingForm(id) {
     error.textContent = "";
     const preview = URL.createObjectURL(file);
     const previewImage = view("cover-image", { cover: preview, title: "Selected book cover preview" });
-    document.querySelector(".upload-box .cover-art").outerHTML = previewImage;
+    const currentPreview = document.querySelector(".upload-box .cover-art, .upload-box .uploaded-cover");
+    if (currentPreview) currentPreview.outerHTML = previewImage;
   };
   document.querySelector("#listing-form").onsubmit = async (event) => {
     event.preventDefault();
     const form = event.currentTarget;
     const data = Object.fromEntries(new FormData(form));
     const enteredPrice = data.price;
+    for (const field of ["title", "author", "isbn", "course", "description"]) {
+      data[field] = cleanListingText(data[field]);
+    }
     data.price = Number(enteredPrice);
     const error = document.querySelector("#form-error");
     error.textContent = "";
@@ -714,6 +726,7 @@ async function inbox() {
     count,
   })).join("");
   shell(view("inbox-page", {
+    backLink: view("shelf-back-link"),
     titleMarkup: pageTitle("NOTES PASSED ALONG", "Your inbox.", "Keep track of the messages you’ve received and the inquiries you’ve sent."),
     tabs,
     cards,
@@ -724,6 +737,7 @@ async function profile() {
   const user = current();
   const initials = user.name.split(/\s+/).map((part) => part[0]).join("").slice(0, 2).toUpperCase();
   shell(view("profile-page", {
+    backLink: view("shelf-back-link"),
     titleMarkup: pageTitle("YOUR DETAILS", "A little about you.", "Update the details you share with other students.", true),
     avatarMarkup: user.avatar
       ? view("profile-avatar-image", { avatar: user.avatar, alt: "Your profile picture" })
@@ -803,13 +817,15 @@ function adminLoadFailure(error) {
 function adminListingTable(rows, accounts) {
   const tableRows = rows.map((book) => {
     const owner = accounts.find((account) => account.id === book.ownerId);
-    const titleInitials = (book.title || "Book")
+    const bookTitle = cleanListingText(book.title) || "Untitled book";
+    const bookCourse = cleanListingText(book.course);
+    const titleInitials = (bookTitle || "Book")
       .split(/\s+/)
       .slice(0, 2)
       .map((part) => part[0])
       .join("");
     const coverMarkup = book.cover
-      ? view("admin-book-photo", { cover: book.cover, title: book.title })
+      ? view("admin-book-photo", { cover: book.cover, title: bookTitle })
       : view("admin-book-photo-placeholder", { initials: titleInitials });
     let actions;
     if (book.status === "Pending approval") {
@@ -826,11 +842,11 @@ function adminListingTable(rows, accounts) {
     }
     return view("admin-listing-row", {
       rowClass: book.status === "Pending approval" ? "pending-row" : "",
-      title: book.title,
-      course: book.course || "",
+      title: bookTitle,
+      course: bookCourse,
       coverMarkup,
       editHref: url(`listing/edit/${encodeURIComponent(book.id)}`),
-      owner: owner?.name || "Unknown",
+      owner: cleanProfileName(owner?.name) || "Unknown student",
       price: money(book.price),
       stamp: statusStamp(book.status),
       actions,
@@ -896,6 +912,7 @@ async function adminHome() {
     .sort((a, b) => Number(b.status === "Pending approval") - Number(a.status === "Pending approval"))
     .slice(0, 5);
   shell(view("admin-home", {
+    backLink: view("admin-back-link", { href: url(""), label: "Back to the bookshelf" }),
     titleMarkup: pageTitle("THE LIBRARY DESK", "Your admin workspace.", "Add books, review student submissions, manage accounts, and moderate messages.", true),
     accounts: counts.accounts,
     available: counts.available,
@@ -917,6 +934,7 @@ async function adminListings() {
   }
   rows.sort((a, b) => Number(b.status === "Pending approval") - Number(a.status === "Pending approval"));
   shell(view("admin-listings-page", {
+    backLink: view("admin-back-link", { href: url("admin"), label: "Back to desk overview" }),
     titleMarkup: pageTitle("THE LIBRARY DESK · BOOKS", "Manage the catalog.", "Add books, upload or replace cover photos, edit details, review student submissions, and update availability.", true),
     pendingCount: rows.filter((book) => book.status === "Pending approval").length,
     pendingLabel: rows.filter((book) => book.status === "Pending approval").length === 1 ? "student book awaiting review" : "student books awaiting review",
@@ -967,6 +985,7 @@ async function adminAccounts() {
     });
   }).join("");
   shell(view("admin-accounts-page", {
+    backLink: view("admin-back-link", { href: url("admin"), label: "Back to desk overview" }),
     titleMarkup: pageTitle("THE LIBRARY DESK · PEOPLE", "Manage your team.", "Keep student accounts, desk access, and account status organized in one place.", true),
     adminCount,
     adminLabel: adminCount === 1 ? "administrator" : "administrators",
@@ -1027,16 +1046,28 @@ async function adminInquiries() {
   inquiries.sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
   const cards = inquiries.length
     ? inquiries.map((item) => view("admin-inquiry-card", {
-        title: item.listingTitle || "Removed listing",
+        title: cleanListingText(item.listingTitle) || "Removed listing",
         date: date(item.createdAt),
-        message: item.message,
-        senderName: item.sender?.name || "Unknown student",
+        message: item.message || "No message was provided.",
+        senderName: cleanProfileName(item.sender?.name) || "Unknown student",
         senderEmail: item.sender?.email || "",
-        recipientName: item.recipient?.name || "Unknown student",
+        senderPhone: cleanProfilePhone(item.sender?.phone),
+        recipientName: cleanProfileName(item.recipient?.name) || "Unknown student",
+        recipientEmail: item.recipient?.email || "",
+        recipientPhone: cleanProfilePhone(item.recipient?.phone),
+        subject: encodeURIComponent(`Campus Book Exchange inquiry: ${cleanListingText(item.listingTitle) || "book"}`),
+        body: encodeURIComponent(`Hello ${cleanProfileName(item.sender?.name) || "there"},\n\nI’m following up about your inquiry for ${cleanListingText(item.listingTitle) || "a book"}: “${item.message}”`),
+        senderPhoneMarkup: cleanProfilePhone(item.sender?.phone)
+          ? view("admin-inquiry-phone", { phone: cleanProfilePhone(item.sender.phone), label: "Call buyer" })
+          : "",
+        recipientPhoneMarkup: cleanProfilePhone(item.recipient?.phone)
+          ? view("admin-inquiry-phone", { phone: cleanProfilePhone(item.recipient.phone), label: "Call owner" })
+          : "",
         id: item.id,
       })).join("")
     : view("empty-admin-inquiries");
   shell(view("admin-inquiries-page", {
+    backLink: view("admin-back-link", { href: url("admin"), label: "Back to desk overview" }),
     titleMarkup: pageTitle("THE LIBRARY DESK · MODERATION", "Messages passed along.", "Review student inquiries across the exchange and remove unwanted messages.", true),
     inquiries: cards,
   }), true);

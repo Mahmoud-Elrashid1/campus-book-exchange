@@ -113,3 +113,37 @@
 @media(max-width:420px){.account-card{grid-template-columns:minmax(0,1fr);gap:12px}.account-actions{grid-column:auto}.account-card-cell{width:100%}.account-actions .table-action{padding:7px 9px}}
 .dialog .confirm-button,dialog .confirm-button{background:var(--green);color:var(--paper)}
 @media(max-width:760px){.punch{top:141px}}
+.back-link{display:inline-flex;align-items:center;gap:8px;margin:0 0 22px;padding:8px 11px;border:1px solid rgba(30,27,22,.45);font:600 10px var(--mono);letter-spacing:.03em;text-transform:uppercase;transition:background .15s,transform .15s}
+.back-link:hover{background:rgba(30,27,22,.07);transform:translateX(-2px)}
+.admin-shell .back-link{border-color:rgba(242,233,216,.48);color:var(--paper)}
+.admin-shell .back-link:hover{background:rgba(242,233,216,.1)}
+.admin-listings-list{display:grid;gap:13px;margin-top:18px}
+.admin-listing-card{display:grid;grid-template-columns:minmax(210px,1.6fr) minmax(125px,.85fr) minmax(100px,.65fr) minmax(120px,.8fr) minmax(245px,1.55fr);align-items:center;gap:18px;min-width:0;padding:17px 18px;border:1px solid rgba(242,233,216,.38);background:linear-gradient(110deg,rgba(242,233,216,.055),rgba(242,233,216,.015));transition:background .15s,border-color .15s}
+.admin-listing-card:hover{background:rgba(242,233,216,.08);border-color:rgba(242,233,216,.62)}
+.admin-listing-card.pending-row{border-left:4px solid var(--mustard);background:rgba(240,180,41,.075)}
+.admin-listing-label{display:block;margin-bottom:6px;color:var(--mustard);font:600 9px var(--mono);letter-spacing:.075em}
+.admin-book-cell{display:flex;align-items:center;gap:13px;min-width:0}
+.admin-book-cell>div:last-child{display:flex;min-width:0;flex-direction:column;gap:4px}
+.admin-book-cell>div:last-child>b{font:600 17px var(--display);line-height:1.2;overflow-wrap:anywhere}
+.admin-book-cell>div:last-child>small{color:rgba(242,233,216,.68);font:10px var(--mono);overflow-wrap:anywhere}
+.admin-book-photo,.admin-book-photo-placeholder{display:grid;place-items:center;width:58px;height:78px;flex:none;border:1px solid rgba(242,233,216,.55);background:#383228;object-fit:cover}
+.admin-book-photo-placeholder{color:var(--mustard);font:600 13px var(--mono)}
+.admin-listing-owner,.admin-listing-price,.admin-listing-state{min-width:0}
+.admin-listing-owner>b,.admin-listing-price>b{display:block;overflow-wrap:anywhere;font-size:13px}
+.admin-listing-state .stamp{display:inline-flex}
+.admin-listing-actions{min-width:0}
+.admin-listing-action-buttons{display:flex;align-items:center;flex-wrap:wrap;gap:5px}
+.admin-listing-actions .table-action{display:inline-flex;align-items:center;justify-content:center;min-height:32px;margin:0;padding:6px 8px}
+.admin-listing-actions .admin-edit{color:var(--mustard);text-decoration:none}
+.admin-listing-actions .admin-status{max-width:130px;min-height:32px;margin:0;padding:5px 8px;border:1px solid rgba(242,233,216,.45);background:#29251f;color:var(--paper);font-size:11px}
+.admin-inquiry-people{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:15px 0}
+.admin-inquiry-people section{display:flex;flex-direction:column;align-items:flex-start;gap:6px;min-width:0;padding:14px;border:1px solid rgba(242,233,216,.27);background:rgba(242,233,216,.035)}
+.admin-inquiry-people section>span{color:var(--mustard);font:600 9px var(--mono);letter-spacing:.06em}
+.admin-inquiry-people section>b{font:600 17px var(--display);overflow-wrap:anywhere}
+.admin-inquiry-people section>a{color:var(--paper);font-size:12px;text-decoration:underline;text-underline-offset:3px;overflow-wrap:anywhere}
+.admin-inquiry-actions{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:12px;padding-top:12px;border-top:1px solid rgba(242,233,216,.25)}
+.admin-shell .admin-contact-primary{background:var(--mustard);color:var(--ink)}
+.admin-shell .admin-inquiry-actions .moderate-inquiry{opacity:.7}
+.admin-shell .admin-inquiry-actions .moderate-inquiry:hover{opacity:1}
+@media(max-width:1000px){.admin-listing-card{grid-template-columns:minmax(190px,1.4fr) minmax(110px,.8fr) minmax(100px,.7fr);gap:14px}.admin-listing-state,.admin-listing-actions{grid-column:auto}.admin-listing-actions{grid-column:1/-1;padding-top:12px;border-top:1px solid rgba(242,233,216,.2)}}
+@media(max-width:600px){.admin-listing-card{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:13px;padding:14px}.admin-book-cell{grid-column:1/-1;padding-bottom:11px;border-bottom:1px solid rgba(242,233,216,.2)}.admin-listing-actions{grid-column:1/-1}.admin-listing-action-buttons{align-items:stretch}.admin-listing-actions .table-action{font-size:8px}.admin-inquiry-people{grid-template-columns:1fr}.admin-inquiry-actions{align-items:flex-start;flex-direction:column}.admin-inquiry-actions .button{width:100%}}

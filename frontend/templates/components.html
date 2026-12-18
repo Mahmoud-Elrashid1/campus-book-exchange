@@ -3,6 +3,8 @@
 </template>
 <template id="page-title-em"><div class="page-title"><p class="eyebrow">{{kicker}}</p><h1>{{before}}<em>{{emphasis}}</em>{{after}}</h1>{{{descriptionMarkup}}}</div></template>
 <template id="page-description"><p>{{{description}}}</p></template>
+<template id="shelf-back-link"><a class="back-link" href="#/">← Back to the shelf</a></template>
+<template id="admin-back-link"><a class="back-link admin-back-link" href="{{href}}">← {{label}}</a></template>
 <template id="cover-image"><img class="cover-art uploaded-cover" src="{{cover}}" alt="Cover of {{title}}" loading="lazy"></template>
 <template id="cover-placeholder">
   <div class="cover-art" style="--cover:{{color}}" role="img" aria-label="Cover art placeholder for {{title}}">
