@@ -1,4 +1,4 @@
-# Campus Book Exchange Backend
+# Campus Book Exchange API data layer
 
 This folder contains the PostgreSQL data layer and Cloudinary upload-signature support for the Express API.
 
@@ -9,8 +9,6 @@ This folder contains the PostgreSQL data layer and Cloudinary upload-signature s
 3. Run `npm install`.
 4. Run `npm run db:migrate` to create the users, sessions, listings, and inquiries tables.
 5. Start the API with `npm run dev`.
-
-## Administrator account
 
 To create the first administrator, set `ADMIN_NAME`, `ADMIN_EMAIL`, `ADMIN_PHONE`, and a password of at least 12 characters in `.env`, then run `npm run db:seed:admin`. The seed stores only a bcrypt hash. Running it again updates the password for an existing admin account with the same email; it will not change a non-admin account.
 
