@@ -15,7 +15,7 @@ export function validateProfile(body) {
   }
 
   const name = typeof body.name === "string"
-    ? body.name.trim().replace(/^["'“”‘’]+|["'“”‘’]+$/g, "").trim()
+    ? body.name.replace(/["'“”‘’=]/g, "").trim()
     : "";
   const phone = typeof body.phone === "string"
     ? body.phone.replace(/["'“”‘’=]/g, "").trim()

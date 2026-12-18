@@ -1,7 +1,7 @@
 import { query } from "../config/database.js";
 
 export const cleanAccountName = (value = "") =>
-  String(value).trim().replace(/^["'“”‘’]+|["'“”‘’]+$/g, "").trim();
+  String(value).replace(/["'“”‘’=]/g, "").trim();
 
 export const cleanAccountPhone = (value = "") =>
   String(value).replace(/["'“”‘’=]/g, "").trim();

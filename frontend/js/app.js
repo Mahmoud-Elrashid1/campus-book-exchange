@@ -72,7 +72,7 @@ function setUser(user) {
 }
 
 function cleanProfileName(value = "") {
-  return String(value).trim().replace(/^["'“”‘’]+|["'“”‘’]+$/g, "").trim();
+  return String(value).replace(/["'“”‘’=]/g, "").trim();
 }
 
 function cleanProfilePhone(value = "") {
@@ -728,8 +728,8 @@ async function profile() {
     avatarMarkup: user.avatar
       ? view("profile-avatar-image", { avatar: user.avatar, alt: "Your profile picture" })
       : escapeHtml(initials),
-    fields: formField("Full name", "name", "text", { required: true, value: user.name, autocomplete: "name" }) +
-      formField("Phone number", "phone", "tel", { required: true, value: user.phone, autocomplete: "tel" }),
+    fields: formField("Full name", "name", "text", { required: true, value: user.name, autocomplete: "name", placeholder: "Your first and last name" }) +
+      formField("Phone number", "phone", "tel", { required: true, value: user.phone, autocomplete: "tel", placeholder: "e.g. 01012345678" }),
     arrowIcon: icon("arrow"),
   }));
   const fileInput = document.querySelector("#avatar");
@@ -958,7 +958,7 @@ async function adminAccounts() {
       name: cleanProfileName(account.name),
       accountType: account.role === "admin" ? "DESK TEAM" : "STUDENT",
       email: account.email,
-      phone: cleanProfilePhone(account.phone),
+      phone: cleanProfilePhone(account.phone) || "No phone number added",
       id: account.id,
       roles,
       status: account.status,

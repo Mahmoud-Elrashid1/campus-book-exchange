@@ -46,7 +46,7 @@ export function validateRegistration(body) {
 
   const { errors } = result;
   const name = typeof body.name === "string"
-    ? body.name.trim().replace(/^["'“”‘’]+|["'“”‘’]+$/g, "").trim()
+    ? body.name.replace(/["'“”‘’=]/g, "").trim()
     : "";
   const email = validateEmail(body.email, errors);
   const phone = typeof body.phone === "string"
