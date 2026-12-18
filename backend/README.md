@@ -12,6 +12,8 @@ This folder contains the PostgreSQL data layer and Cloudinary upload-signature s
 
 To create the first administrator, set `ADMIN_NAME`, `ADMIN_EMAIL`, `ADMIN_PHONE`, and a password of at least 12 characters in `.env`, then run `npm run db:seed:admin`. The seed stores only a bcrypt hash. Running it again updates the password for an existing admin account with the same email; it will not change a non-admin account.
 
+To add another administrator after the first one exists, have the teammate register their own account through the website. An administrator can then open **Admin → Accounts** and change that account's role from **Student** to **Admin**. This keeps sign-in credentials private to each person. The account list also allows admins to suspend or restore accounts; deletion is blocked when related listings or inquiries still exist.
+
 
 ## Local demo administrator
 

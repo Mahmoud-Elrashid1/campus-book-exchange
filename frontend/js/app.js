@@ -888,6 +888,8 @@ async function adminAccounts() {
   } catch (error) {
     return adminLoadFailure(error);
   }
+  const adminCount = accounts.filter((account) => account.role === "admin").length;
+  const studentCount = accounts.filter((account) => account.role === "student").length;
   const rows = accounts.map((account) => {
     const isSelf = account.id === current()?.id;
     const roles = ["student", "admin"].map((role) => view("option", {
@@ -907,6 +909,7 @@ async function adminAccounts() {
     }
     return view("admin-account-row", {
       name: account.name,
+      accountType: account.role === "admin" ? "DESK TEAM" : "STUDENT",
       email: account.email,
       phone: account.phone,
       id: account.id,
@@ -918,7 +921,11 @@ async function adminAccounts() {
     });
   }).join("");
   shell(view("admin-accounts-page", {
-    titleMarkup: pageTitle("THE LIBRARY DESK · PEOPLE", "The community ledger.", "Accounts and access, all in one place.", true),
+    titleMarkup: pageTitle("THE LIBRARY DESK · PEOPLE", "Manage your team.", "Keep student accounts, desk access, and account status organized in one place.", true),
+    adminCount,
+    adminLabel: adminCount === 1 ? "administrator" : "administrators",
+    studentCount,
+    studentLabel: studentCount === 1 ? "student" : "students",
     rows,
   }), true);
   document.querySelectorAll(".account-role").forEach((element) => {

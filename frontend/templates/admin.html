@@ -1,16 +1,112 @@
-<template id="admin-home"><section class="admin-page">{{{titleMarkup}}}<div class="admin-counts"><article><span>REGISTERED ACCOUNTS</span><b>{{accounts}}</b><small>students + desk team</small></article><article><span>AVAILABLE BOOKS</span><b>{{available}}</b><small>approved and listed</small></article><article><span>NEEDS REVIEW</span><b>{{pending}}</b><small>waiting for a decision</small></article><article><span>SOLD BOOKS</span><b>{{sold}}</b><small>passed along already</small></article></div><div class="admin-shortcuts"><a href="#/admin/listings"><span>{{pendingDisplay}}</span><b>Review book submissions</b><i>→</i></a><a href="#/admin/accounts"><span>02</span><b>Manage accounts</b><i>→</i></a></div><div class="admin-latest"><div class="admin-section-head"><h2>Recently filed</h2><a href="#/admin/listings">All listings ↗</a></div>{{{table}}}</div></section></template>
-<template id="admin-listings-page"><section class="admin-page">{{{titleMarkup}}}<div class="review-queue-count">{{pendingCount}} waiting for review</div><div class="admin-table-card">{{{table}}}</div></section></template>
-<template id="admin-listing-table"><div class="table-wrap"><table><thead><tr><th>BOOK / COURSE</th><th>OWNER</th><th>PRICE</th><th>STATUS</th><th>ACTIONS</th></tr></thead><tbody>{{{rows}}}</tbody></table></div></template>
-<template id="admin-listing-row"><tr class="{{rowClass}}"><td><b>{{title}}</b><small>{{course}}</small></td><td>{{owner}}</td><td>{{price}}</td><td>{{{stamp}}}</td><td>{{{actions}}}<button class="table-action danger admin-del" data-id="{{id}}">Delete</button></td></tr></template>
-<template id="admin-review-actions"><button class="table-action approve-listing" data-id="{{id}}">Approve</button><button class="table-action danger decline-listing" data-id="{{id}}">Decline</button></template>
+<template id="admin-home">
+  <section class="admin-page">
+    {{{titleMarkup}}}
+    <div class="admin-counts">
+      <article><span>REGISTERED ACCOUNTS</span><b>{{accounts}}</b><small>students + desk team</small></article>
+      <article><span>AVAILABLE BOOKS</span><b>{{available}}</b><small>approved and listed</small></article>
+      <article><span>NEEDS REVIEW</span><b>{{pending}}</b><small>waiting for a decision</small></article>
+      <article><span>SOLD BOOKS</span><b>{{sold}}</b><small>passed along already</small></article>
+    </div>
+    <div class="admin-shortcuts">
+      <a href="#/admin/listings"><span>{{pendingDisplay}}</span><b>Review book submissions</b><i>→</i></a>
+      <a href="#/admin/accounts"><span>02</span><b>Manage accounts</b><i>→</i></a>
+    </div>
+    <div class="admin-latest">
+      <div class="admin-section-head"><h2>Recently filed</h2><a href="#/admin/listings">All listings ↗</a></div>
+      {{{table}}}
+    </div>
+  </section>
+</template>
+
+<template id="admin-listings-page">
+  <section class="admin-page">
+    {{{titleMarkup}}}
+    <div class="review-queue-count">{{pendingCount}} waiting for review</div>
+    <div class="admin-table-card">{{{table}}}</div>
+  </section>
+</template>
+
+<template id="admin-listing-table">
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>BOOK / COURSE</th><th>OWNER</th><th>PRICE</th><th>STATUS</th><th>ACTIONS</th></tr></thead>
+      <tbody>{{{rows}}}</tbody>
+    </table>
+  </div>
+</template>
+
+<template id="admin-listing-row">
+  <tr class="{{rowClass}}">
+    <td><b>{{title}}</b><small>{{course}}</small></td>
+    <td>{{owner}}</td>
+    <td>{{price}}</td>
+    <td>{{{stamp}}}</td>
+    <td>{{{actions}}}<button class="table-action danger admin-del" data-id="{{id}}">Delete</button></td>
+  </tr>
+</template>
+
+<template id="admin-review-actions">
+  <button class="table-action approve-listing" data-id="{{id}}">Approve</button>
+  <button class="table-action danger decline-listing" data-id="{{id}}">Decline</button>
+</template>
 <template id="admin-declined"><span class="table-muted">Declined</span></template>
 <template id="admin-status"><select class="admin-status" data-id="{{id}}" aria-label="Set status for {{title}}">{{{options}}}</select></template>
-<template id="admin-accounts-page"><section class="admin-page">{{{titleMarkup}}}<div class="admin-table-card"><div class="table-wrap"><table><thead><tr><th>STUDENT</th><th>CONTACT</th><th>ROLE</th><th>STATUS</th><th>ACTIONS</th></tr></thead><tbody>{{{rows}}}</tbody></table></div></div></section></template>
-<template id="admin-account-row"><tr><td><b>{{name}}</b></td><td>{{email}}<small>{{phone}}</small></td><td><select class="account-role" data-id="{{id}}" aria-label="Role for {{name}}" {{roleDisabled}}>{{{roles}}}</select></td><td><span class="account-status {{statusClass}}">{{status}}</span></td><td>{{{actions}}}</td></tr></template>
-<template id="admin-own-account"><span class="table-muted">Your desk account</span></template>
-<template id="admin-desk-badge"><span class="table-muted">Desk account</span></template>
+
+<template id="admin-accounts-page">
+  <section class="admin-page admin-accounts-page">
+    {{{titleMarkup}}}
+    <aside class="admin-account-guide" aria-labelledby="admin-account-guide-title">
+      <div>
+        <p class="admin-account-guide-label">ADD ANOTHER ADMIN</p>
+        <h2 id="admin-account-guide-title">Give a teammate desk access</h2>
+        <p>Admin access is granted from an existing account, so teammates keep their own sign-in credentials.</p>
+      </div>
+      <ol class="admin-guide-steps">
+        <li><span>01</span><p>Ask them to create their own account from <b>Join the shelf</b>.</p></li>
+        <li><span>02</span><p>Find them below and change their role from <b>Student</b> to <b>Admin</b>.</p></li>
+      </ol>
+    </aside>
+    <div class="admin-account-summary" aria-live="polite">
+      <span><b>{{adminCount}}</b> {{adminLabel}}</span>
+      <span><b>{{studentCount}}</b> {{studentLabel}}</span>
+      <small>Choose Admin in a teammate’s role menu to grant access.</small>
+    </div>
+    <div class="admin-table-card admin-accounts-card">
+      <div class="table-wrap">
+        <table class="accounts-table">
+          <colgroup><col class="account-col-person"><col class="account-col-contact"><col class="account-col-role"><col class="account-col-status"><col class="account-col-actions"></colgroup>
+          <thead><tr><th>PERSON</th><th>CONTACT</th><th>ROLE</th><th>STATUS</th><th>ACTIONS</th></tr></thead>
+          <tbody>{{{rows}}}</tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+</template>
+
+<template id="admin-account-row">
+  <tr class="account-row">
+    <td class="account-person"><b>{{name}}</b><small>{{accountType}}</small></td>
+    <td class="account-contact"><a href="mailto:{{email}}">{{email}}</a><small>{{phone}}</small></td>
+    <td><select class="account-role" data-id="{{id}}" aria-label="Role for {{name}}" {{roleDisabled}}>{{{roles}}}</select></td>
+    <td><span class="account-status {{statusClass}}">{{status}}</span></td>
+    <td class="account-actions">{{{actions}}}</td>
+  </tr>
+</template>
+
+<template id="admin-own-account"><span class="table-muted">You</span></template>
+<template id="admin-desk-badge"><span class="table-muted">Protected account</span></template>
 <template id="admin-other-account"><button class="table-action suspend-account" data-id="{{id}}">{{toggleText}}</button>{{{deleteMarkup}}}</template>
 <template id="admin-account-delete"><button class="table-action danger delete-account" data-id="{{id}}">Delete</button></template>
-<template id="admin-inquiries-page"><section class="admin-page">{{{titleMarkup}}}<div class="admin-inquiries">{{{inquiries}}}</div></section></template>
-<template id="admin-inquiry-card"><article class="inquiry-card"><div class="inquiry-top"><div><small>ABOUT THIS BOOK</small><h2>{{title}}</h2></div><time>{{date}}</time></div><p class="inquiry-message">“{{message}}”</p><div class="inquiry-sender"><span>SENDER</span><b>{{senderName}}</b><a href="mailto:{{senderEmail}}">{{senderEmail}}</a><span>TO</span><b>{{recipientName}}</b></div><button class="table-action danger moderate-inquiry" data-id="{{id}}">Remove inquiry</button></article></template>
+
+<template id="admin-inquiries-page">
+  <section class="admin-page">{{{titleMarkup}}}<div class="admin-inquiries">{{{inquiries}}}</div></section>
+</template>
+<template id="admin-inquiry-card">
+  <article class="inquiry-card">
+    <div class="inquiry-top"><div><small>ABOUT THIS BOOK</small><h2>{{title}}</h2></div><time>{{date}}</time></div>
+    <p class="inquiry-message">“{{message}}”</p>
+    <div class="inquiry-sender"><span>SENDER</span><b>{{senderName}}</b><a href="mailto:{{senderEmail}}">{{senderEmail}}</a><span>TO</span><b>{{recipientName}}</b></div>
+    <button class="table-action danger moderate-inquiry" data-id="{{id}}">Remove inquiry</button>
+  </article>
+</template>
 <template id="empty-admin-inquiries"><div class="empty-state"><h3>No inquiries to review.</h3><p>New student messages will appear here.</p></div></template>

@@ -9,3 +9,47 @@
 .stamp-pending-approval{color:#9a6713;border-style:dashed}.stamp-declined{color:#a12d1c;border-style:dashed}.admin-shell .stamp-pending-approval{color:var(--mustard)}.admin-shell .stamp-declined{color:#ff9d85}.listing-review-note{margin:8px 0;color:#7d5810;font-size:12px;font-weight:700}.listing-review-note.declined{color:#a12d1c}.review-queue-count{display:inline-block;margin:0 0 8px;padding:8px 12px;border:1px solid var(--mustard);color:var(--mustard);font:11px var(--mono);text-transform:uppercase}.pending-row{background:rgba(240,180,41,.07)}.admin-counts{grid-template-columns:repeat(4,minmax(0,1fr))}@media(max-width:760px){.admin-counts{grid-template-columns:repeat(2,minmax(0,1fr))}}
 
 .load-more{display:flex;justify-content:center;margin:2.5rem 0 1rem}
+
+/* Admin people page: clear account hierarchy, readable columns, and a visible admin workflow. */
+.admin-accounts-page{min-height:0;padding-bottom:84px}
+.admin-account-guide{display:flex;align-items:center;justify-content:space-between;gap:28px;margin:30px 0 18px;padding:clamp(20px,3vw,32px);border:1px solid rgba(242,233,216,.5);background:linear-gradient(115deg,rgba(240,180,41,.12),rgba(242,233,216,.035))}
+.admin-account-guide-label{margin:0 0 8px;color:var(--mustard);font:600 10px var(--mono);letter-spacing:.1em}
+.admin-account-guide h2{margin:0 0 9px;font-size:clamp(1.55rem,2.5vw,2.15rem);letter-spacing:-.025em}
+.admin-account-guide p:not(.admin-account-guide-label){max-width:680px;margin:0;color:rgba(242,233,216,.78);font-size:14px;line-height:1.6}
+.admin-guide-link{display:inline-flex;align-items:center;justify-content:center;gap:12px;flex:none;padding:12px 15px;background:var(--mustard);color:var(--ink);font:600 10px var(--mono);letter-spacing:.025em;text-transform:uppercase}
+.admin-guide-link:hover{background:var(--paper)}
+.admin-account-summary{display:flex;align-items:center;gap:22px;flex-wrap:wrap;margin:0 0 13px;color:rgba(242,233,216,.72);font-size:12px}
+.admin-account-summary span{display:inline-flex;align-items:center;gap:6px}
+.admin-account-summary span b{color:var(--paper);font:600 19px var(--display)}
+.admin-account-summary small{margin-left:auto;font-size:11px;opacity:.75}
+.admin-accounts-card{margin-top:0;border-color:rgba(242,233,216,.38)}
+.admin-accounts-card .table-wrap{overflow-x:auto}
+.admin-accounts-card table.accounts-table{display:table;width:100%;min-width:850px;table-layout:fixed}
+.accounts-table .account-col-person{width:22%}
+.accounts-table .account-col-contact{width:30%}
+.accounts-table .account-col-role{width:16%}
+.accounts-table .account-col-status{width:13%}
+.accounts-table .account-col-actions{width:19%}
+.admin-accounts-card .accounts-table thead{display:table-header-group}
+.admin-accounts-card .accounts-table tbody{display:table-row-group}
+.admin-accounts-card .accounts-table tr{display:table-row}
+.admin-accounts-card .accounts-table th,.admin-accounts-card .accounts-table td{display:table-cell;vertical-align:middle;padding:15px 17px;text-align:left}
+.admin-accounts-card .accounts-table th{white-space:nowrap}
+.admin-accounts-card .accounts-table td{overflow-wrap:anywhere}
+.accounts-table .account-person b{font:600 17px var(--display);line-height:1.2}
+.accounts-table .account-person small,.accounts-table .account-contact small{margin-top:5px;color:rgba(242,233,216,.58);font:9px var(--mono);letter-spacing:.04em}
+.accounts-table .account-contact a{color:var(--paper);text-decoration:underline;text-decoration-color:rgba(242,233,216,.35);text-underline-offset:3px}
+.accounts-table .account-role{width:100%;max-width:145px;min-height:38px;padding:7px 28px 7px 10px;border:1px solid rgba(242,233,216,.45);background:#29251f;color:var(--paper);font-size:12px}
+.accounts-table .account-role:disabled{opacity:.62;cursor:not-allowed}
+.accounts-table .account-actions{white-space:normal}
+.accounts-table .account-actions .table-action{margin:3px 5px 3px 0}
+.admin-accounts-card .accounts-table tbody tr{border-bottom:1px solid rgba(242,233,216,.2)}
+.admin-accounts-card .accounts-table tbody tr:hover{background:rgba(242,233,216,.035)}
+@media(max-width:760px){.admin-account-guide{align-items:flex-start;flex-direction:column;gap:18px;margin-top:22px;padding:19px}.admin-account-guide p:not(.admin-account-guide-label){font-size:13px}.admin-account-summary{gap:12px 18px}.admin-account-summary small{width:100%;margin:0}.admin-accounts-card table.accounts-table{min-width:790px}.admin-accounts-card .accounts-table th,.admin-accounts-card .accounts-table td{padding:12px 10px}}
+.admin-account-guide{align-items:flex-start;flex-direction:column}
+.admin-guide-steps{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;width:100%;margin:0;padding:0;list-style:none}
+.admin-guide-steps li{display:flex;align-items:flex-start;gap:11px;padding-top:13px;border-top:1px solid rgba(242,233,216,.24)}
+.admin-guide-steps li>span{color:var(--mustard);font:600 10px var(--mono);padding-top:2px}
+.admin-guide-steps li>p{margin:0;color:rgba(242,233,216,.8);font-size:12px;line-height:1.55}
+.admin-guide-steps li>p b{color:var(--paper)}
+@media(max-width:760px){.admin-guide-steps{grid-template-columns:1fr;gap:10px}}
