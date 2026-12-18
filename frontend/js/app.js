@@ -1,8 +1,9 @@
 import { api } from "./api.js";
-import { CURRENCY } from "./data.js";
+import { CURRENCY } from "./currency.js";
 
 const app = document.querySelector("#app");
 const modal = document.querySelector("#modal");
+const TEMPLATE_VERSION = "project-audit-5";
 const templateFiles = [
   "layout.html",
   "components.html",
@@ -27,7 +28,7 @@ function escapeHtml(value = "") {
 
 async function loadTemplates() {
   await Promise.all(templateFiles.map(async (file) => {
-    const response = await fetch(`/frontend/templates/${file}`);
+    const response = await fetch(`/frontend/templates/${file}?v=${TEMPLATE_VERSION}`);
     if (!response.ok) throw new Error(`Could not load the ${file} view templates.`);
     const source = new DOMParser().parseFromString(await response.text(), "text/html");
     source.querySelectorAll("template[id]").forEach((element) => {
@@ -105,7 +106,7 @@ function icon(name) {
 
 function pageTitle(kicker, title, description = "", emphasized = false) {
   const descriptionMarkup = description
-    ? view("page-description", { description })
+    ? view("page-description", { description: escapeHtml(description) })
     : "";
   const titleParts = typeof title === "string"
     ? { before: "", emphasis: title, after: "" }
@@ -303,13 +304,17 @@ async function catalog() {
       result = await api.getCatalog(state);
     } catch (error) {
       if (append) state.page -= 1;
-      count.textContent = error.fields?.min || error.message || "Could not load the shelf. Try again.";
+      count.textContent = "The shelf is temporarily unavailable.";
+      const errorMarkup = view("catalog-load-error", {
+        message: error.fields?.min || error.message || "Could not load the shelf.",
+      });
+      if (append) document.querySelector("#load-more").innerHTML = errorMarkup;
+      else document.querySelector("#book-grid").innerHTML = errorMarkup;
+      document.querySelector(".catalog-retry").onclick = () => update(append);
       return;
     }
     const { books, meta } = result;
-    count.textContent = meta.source === "demo"
-      ? `${meta.total} sample ${meta.total === 1 ? "book" : "books"} in demo mode`
-      : `${meta.total} ${meta.total === 1 ? "book" : "books"} on the shelf`;
+    count.textContent = `${meta.total} ${meta.total === 1 ? "book" : "books"} on the shelf`;
     document.querySelector("#active-search").innerHTML = state.query
       ? view("catalog-search", { query: state.query })
       : "";
@@ -379,14 +384,22 @@ async function catalog() {
 }
 
 async function details(id) {
-  const book = await api.getCatalogBook(id);
+  let book;
+  try {
+    book = await api.getCatalogBook(id);
+  } catch (error) {
+    shell(view("message-page", {
+      titleMarkup: pageTitle("THE OPEN SHELF", "This book couldn’t load.", error.message || "Check your connection and try again.", true),
+      href: url(""),
+      linkText: "Back to the shelf",
+    }));
+    return;
+  }
   const user = current();
   if (!book) return notFound();
   const owner = book.seller;
   let contactMarkup;
-  if (book.isDemo) {
-    contactMarkup = view("book-notice", { message: "Sample listing for preview only. It is not available to contact." });
-  } else if (book.status !== "Available") {
+  if (book.status !== "Available") {
     contactMarkup = view("book-notice", { message: `This book is ${book.status.toLowerCase()} and can’t receive new inquiries.` });
   } else if (!user) {
     contactMarkup = view("contact-signin", { arrowIcon: icon("arrow") });

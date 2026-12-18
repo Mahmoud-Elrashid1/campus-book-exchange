@@ -24,6 +24,7 @@
   </article>
 </template>
 <template id="empty-catalog"><div class="empty-state"><span class="empty-doodle">⌕</span><h3>No books on this shelf yet.</h3><p>Try fewer filters, or give the search another go.</p><button class="button clear-all">Clear filters</button></div></template>
+<template id="catalog-load-error"><div class="empty-state catalog-load-error"><h3>The shelf couldn’t load.</h3><p>{{message}}</p><button type="button" class="button catalog-retry">Try again</button></div></template>
 <template id="empty-listings"><div class="empty-state"><h3>Your shelf is waiting.</h3><p>Add a book and submit it for administrator review.</p><a class="button" href="#/listing/new">＋ Add and list a book</a></div></template>
 <template id="retry-message"><section class="workspace-page"><div class="page-title"><p class="eyebrow">{{kicker}}</p><h1>{{title}}</h1><p>{{message}}</p></div><button class="button" id="retry">Try again</button></section></template>
 <template id="message-page"><section class="message-page">{{{titleMarkup}}}<a class="button" href="{{href}}">{{linkText}}</a></section></template>

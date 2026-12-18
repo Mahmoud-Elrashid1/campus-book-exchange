@@ -1,9 +1,3 @@
-import { initialAccounts, initialListings, initialInquiries } from "./data.js";
-const wait = (value) =>
-  new Promise((resolve) =>
-    setTimeout(() => resolve(structuredClone(value)), 380),
-  );
-
 async function authRequest(path, { method = "GET", body } = {}) {
   const response = await fetch(`/api/auth${path}`, {
     method,
@@ -132,81 +126,6 @@ async function uploadCloudinaryImage(file, purpose) {
   return { url: result.secure_url, publicId: result.public_id };
 }
 
-let listings = structuredClone(initialListings);
-let accounts = structuredClone(initialAccounts);
-let inquiries = structuredClone(initialInquiries);
-let nextListing = 21,
-  nextInquiry = 5,
-  nextAccount = 10;
-
-function getDemoCatalog(filters = {}) {
-  const availability = filters.availability || "available";
-  let rows = listings.filter((book) => {
-    if (availability === "sold") return book.status === "Sold";
-    if (availability === "all")
-      return ["Available", "Sold"].includes(book.status);
-    return book.status === "Available";
-  });
-
-  if (filters.query) {
-    const query = String(filters.query).trim().toLowerCase();
-    rows = rows.filter((book) =>
-      [book.title, book.author, book.isbn].some((value) =>
-        value?.toLowerCase().includes(query),
-      ),
-    );
-  }
-  if (filters.course) {
-    const course = String(filters.course).trim().toLowerCase();
-    rows = rows.filter((book) => book.course.toLowerCase().includes(course));
-  }
-  if (filters.condition)
-    rows = rows.filter((book) => book.condition === filters.condition);
-  if (filters.min !== "" && filters.min != null)
-    rows = rows.filter((book) => book.price >= Number(filters.min));
-  if (filters.max !== "" && filters.max != null)
-    rows = rows.filter((book) => book.price <= Number(filters.max));
-
-  const newest = (a, b) => new Date(b.createdAt) - new Date(a.createdAt);
-  const title = (a, b) =>
-    a.title.localeCompare(b.title, undefined, { sensitivity: "base" });
-  const sort = filters.sort || "newest";
-  if (sort === "oldest") rows.sort((a, b) => -newest(a, b));
-  else if (sort === "price-low")
-    rows.sort((a, b) => a.price - b.price || newest(a, b));
-  else if (sort === "price-high")
-    rows.sort((a, b) => b.price - a.price || newest(a, b));
-  else if (sort === "title-asc")
-    rows.sort((a, b) => title(a, b) || newest(a, b));
-  else if (sort === "title-desc")
-    rows.sort((a, b) => title(b, a) || newest(a, b));
-  else rows.sort(newest);
-
-  const limit = Math.max(1, Math.min(48, Number(filters.limit) || 12));
-  const page = Math.max(1, Number(filters.page) || 1);
-  const total = rows.length;
-  const totalPages = Math.max(1, Math.ceil(total / limit));
-  return {
-    books: structuredClone(rows.slice((page - 1) * limit, page * limit)).map(
-      (book) => ({
-        ...book,
-        isAvailable: book.status === "Available",
-        isDemo: true,
-      }),
-    ),
-    meta: {
-      page,
-      limit,
-      total,
-      totalPages,
-      hasMore: page < totalPages,
-      sort,
-      availability,
-      source: "demo",
-    },
-  };
-}
-
 export const api = {
   async uploadBookImage(file) {
     const uploaded = await uploadCloudinaryImage(file, "book");
@@ -218,11 +137,8 @@ export const api = {
   },
 
   async getCatalog(filters = {}) {
-    try {
-      const { data, meta } = await catalogRequest("", filters);
-      if (meta?.total > 0) return { books: data, meta };
-    } catch {}
-    return getDemoCatalog(filters);
+    const { data, meta } = await catalogRequest("", filters);
+    return { books: data, meta };
   },
 
   async getCatalogFilters() {
@@ -233,61 +149,13 @@ export const api = {
     try {
       return (await catalogRequest(`/${encodeURIComponent(id)}`)).data;
     } catch (error) {
-      const demoBook = listings.find((book) => String(book.id) === String(id));
-      if (!demoBook) {
-        if (error.status === 404 || error.status === 400) return null;
-        throw error;
-      }
-
-      const owner = accounts.find(
-        (account) => String(account.id) === String(demoBook.ownerId),
-      );
-      return {
-        ...structuredClone(demoBook),
-        isDemo: true,
-        seller: owner
-          ? {
-              id: owner.id,
-              name: owner.name,
-              avatar: owner.avatar || "",
-            }
-          : null,
-      };
+      if (error.status === 404 || error.status === 400) return null;
+      throw error;
     }
   },
 
-  async getListings(filters = {}) {
-    if (filters.ownerId) return studentListingsRequest();
-    await wait(null);
-    let rows = listings.filter(
-      (x) => filters.includeHidden || x.status === "Available",
-    );
-    if (filters.ownerId)
-      rows = rows.filter((x) => x.ownerId === filters.ownerId);
-    if (filters.query) {
-      const q = filters.query.toLowerCase();
-      rows = rows.filter((x) =>
-        [x.title, x.author, x.isbn].some((v) => v?.toLowerCase().includes(q)),
-      );
-    }
-    if (filters.course)
-      rows = rows.filter((x) =>
-        x.course.toLowerCase().includes(filters.course.toLowerCase()),
-      );
-    if (filters.condition)
-      rows = rows.filter((x) => x.condition === filters.condition);
-
-    if (filters.min !== "" && filters.min != null)
-      rows = rows.filter((x) => x.price >= Number(filters.min));
-
-    if (filters.max !== "" && filters.max != null)
-      rows = rows.filter((x) => x.price <= Number(filters.max));
-
-    if (filters.sort === "price-low") rows.sort((a, b) => a.price - b.price);
-    else if (filters.sort === "price-high")
-      rows.sort((a, b) => b.price - a.price);
-    else rows.sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
-    return structuredClone(rows);
+  async getListings() {
+    return studentListingsRequest();
   },
 
   async getListing(id, actor) {
@@ -303,31 +171,11 @@ export const api = {
       const rows = await this.getAdminListings();
       return rows.find((listing) => listing.id === id) || null;
     }
-    await wait(null);
-    return structuredClone(listings.find((x) => x.id === id) || null);
+    throw new Error("Sign in to open your book listing.");
   },
 
-  async createListing(data, ownerId) {
-    if (
-      typeof ownerId === "string" &&
-      /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(
-        ownerId,
-      )
-    ) {
-      return studentListingsRequest("", { method: "POST", body: data });
-    }
-    await wait(null);
-    const row = {
-      ...data,
-      id: `b${nextListing++}`,
-      ownerId,
-      status: "Pending approval",
-      createdAt: new Date().toISOString(),
-      color: "#E4472B",
-    };
-
-    listings.unshift(row);
-    return structuredClone(row);
+  async createListing(data) {
+    return studentListingsRequest("", { method: "POST", body: data });
   },
 
   async updateListing(id, data, actor) {
@@ -337,26 +185,7 @@ export const api = {
         body: data,
       });
     }
-    await wait(null);
-    const row = listings.find((x) => x.id === id);
-    if (!row || (actor.role !== "admin" && row.ownerId !== actor.id))
-      throw Error("You do not have permission to edit this listing.");
-    if (actor.role !== "admin" && data.status) {
-      if (!["Available", "Sold", "Hidden"].includes(data.status))
-        throw Error("Choose a valid listing status.");
-      if (
-        ["Pending approval", "Declined"].includes(row.status) &&
-        data.status !== row.status
-      )
-        throw Error(
-          "This listing must be approved before it can become available.",
-        );
-    }
-    const contentChanged = Object.keys(data).some((key) => key !== "status");
-    Object.assign(row, data);
-    if (actor.role !== "admin" && contentChanged)
-      row.status = "Pending approval";
-    return structuredClone(row);
+    throw new Error("Only student accounts can update their own listings.");
   },
 
   async deleteListing(id, actor) {
@@ -365,13 +194,7 @@ export const api = {
         method: "DELETE",
       });
     }
-    await wait(null);
-    const row = listings.find((x) => x.id === id);
-    if (!row || (actor.role !== "admin" && row.ownerId !== actor.id))
-      throw Error("You do not have permission to delete this listing.");
-    listings = listings.filter((x) => x.id !== id);
-    inquiries = inquiries.filter((q) => q.listingId !== id);
-    return true;
+    throw new Error("Only student accounts can delete their own listings.");
   },
 
   async getAccounts() {
@@ -438,25 +261,7 @@ export const api = {
       return result.data;
     }
 
-    await wait(null);
-    const listing = listings.find((x) => x.id === data.listingId);
-
-    if (!listing || listing.status !== "Available")
-      throw Error("This book is no longer available.");
-
-    if (listing.ownerId === sender.id)
-      throw Error("You cannot message yourself about your own listing.");
-
-    const q = {
-      ...data,
-      id: `q${nextInquiry++}`,
-      senderId: sender.id,
-      recipientId: listing.ownerId,
-      createdAt: new Date().toISOString(),
-    };
-
-    inquiries.unshift(q);
-    return structuredClone(q);
+    throw new Error("Sign in with a student account to send an inquiry.");
   },
 
   async getInquiries(user) {
@@ -471,15 +276,7 @@ export const api = {
       return result.data;
     }
 
-    await wait(null);
-    return structuredClone(
-      inquiries.filter(
-        (q) =>
-          user.role === "admin" ||
-          q.recipientId === user.id ||
-          q.senderId === user.id,
-      ),
-    );
+    throw new Error("Sign in to view your inbox.");
   },
   async deleteInquiry(id, actor) {
     if (actor?.role === "admin") {
@@ -488,12 +285,7 @@ export const api = {
       });
       return true;
     }
-    await wait(null);
-    if (actor?.role !== "admin")
-      throw Error("You do not have permission to remove this inquiry.");
-    if (!inquiries.some((q) => q.id === id)) throw Error("Inquiry not found.");
-    inquiries = inquiries.filter((q) => q.id !== id);
-    return true;
+    throw Error("Only administrators can remove inquiries.");
   },
   async adminAccount(id, action) {
     if (action === "delete") {
