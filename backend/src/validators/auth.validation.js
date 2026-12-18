@@ -45,9 +45,13 @@ export function validateRegistration(body) {
   if (!result.valid) return result;
 
   const { errors } = result;
-  const name = typeof body.name === "string" ? body.name.trim() : "";
+  const name = typeof body.name === "string"
+    ? body.name.trim().replace(/^["'“”‘’]+|["'“”‘’]+$/g, "").trim()
+    : "";
   const email = validateEmail(body.email, errors);
-  const phone = typeof body.phone === "string" ? body.phone.trim() : "";
+  const phone = typeof body.phone === "string"
+    ? body.phone.replace(/["'“”‘’=]/g, "").trim()
+    : "";
   const password = typeof body.password === "string" ? body.password : "";
 
   if (name.length < 2 || name.length > 120) {

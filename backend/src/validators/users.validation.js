@@ -14,8 +14,12 @@ export function validateProfile(body) {
     errors._form = "The request contains unsupported fields.";
   }
 
-  const name = typeof body.name === "string" ? body.name.trim() : "";
-  const phone = typeof body.phone === "string" ? body.phone.trim() : "";
+  const name = typeof body.name === "string"
+    ? body.name.trim().replace(/^["'“”‘’]+|["'“”‘’]+$/g, "").trim()
+    : "";
+  const phone = typeof body.phone === "string"
+    ? body.phone.replace(/["'“”‘’=]/g, "").trim()
+    : "";
   const avatar = typeof body.avatar === "string" ? body.avatar : "";
   const avatarPublicId =
     typeof body.avatarPublicId === "string" ? body.avatarPublicId : "";

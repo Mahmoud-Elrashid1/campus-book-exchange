@@ -75,29 +75,24 @@
     <div class="admin-account-summary" aria-live="polite">
       <span><b>{{adminCount}}</b> {{adminLabel}}</span>
       <span><b>{{studentCount}}</b> {{studentLabel}}</span>
-      <small>Choose Admin in a teammate’s role menu to grant access.</small>
+      <small>Use the Admin button on a teammate’s card to grant access.</small>
     </div>
-    <div class="admin-table-card admin-accounts-card">
-      <div class="table-wrap">
-        <table class="accounts-table">
-          <colgroup><col class="account-col-person"><col class="account-col-contact"><col class="account-col-role"><col class="account-col-status"><col class="account-col-actions"></colgroup>
-          <thead><tr><th>PERSON</th><th>CONTACT</th><th>ROLE</th><th>STATUS</th><th>ACTIONS</th></tr></thead>
-          <tbody>{{{rows}}}</tbody>
-        </table>
-      </div>
+    <div class="admin-account-list" aria-label="Accounts">
+      {{{rows}}}
     </div>
   </section>
 </template>
 
 <template id="admin-account-row">
-  <tr class="account-row">
-    <td class="account-person"><b>{{name}}</b><small>{{accountType}}</small></td>
-    <td class="account-contact"><a href="mailto:{{email}}">{{email}}</a><small>{{phone}}</small></td>
-    <td><select class="account-role" data-id="{{id}}" aria-label="Role for {{name}}" {{roleDisabled}}>{{{roles}}}</select></td>
-    <td><span class="account-status {{statusClass}}">{{status}}</span></td>
-    <td class="account-actions">{{{actions}}}</td>
-  </tr>
+  <article class="account-card">
+    <div class="account-card-cell account-person"><span class="account-card-label">PERSON</span><b>{{name}}</b><small>{{accountType}}</small></div>
+    <div class="account-card-cell account-contact"><span class="account-card-label">CONTACT</span><a href="mailto:{{email}}">{{email}}</a><small>{{phone}}</small></div>
+    <div class="account-card-cell account-access"><span class="account-card-label">ACCESS</span><div class="account-role-switch" role="group" aria-label="Change role for {{name}}">{{{roles}}}</div></div>
+    <div class="account-card-cell account-state"><span class="account-card-label">STATUS</span><span class="account-status {{statusClass}}">{{status}}</span></div>
+    <div class="account-card-cell account-actions"><span class="account-card-label">ACTIONS</span>{{{actions}}}</div>
+  </article>
 </template>
+<template id="admin-account-role-option"><button type="button" class="account-role-option {{selectedClass}}" data-id="{{id}}" data-role="{{role}}" aria-pressed="{{selected}}" {{disabled}}>{{label}}</button></template>
 
 <template id="admin-own-account"><span class="table-muted">You</span></template>
 <template id="admin-desk-badge"><span class="table-muted">Protected account</span></template>

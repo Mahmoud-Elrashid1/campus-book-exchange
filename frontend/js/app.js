@@ -62,7 +62,21 @@ const date = (value) => new Intl.DateTimeFormat("en", {
 const current = () => sessionUser;
 
 function setUser(user) {
-  sessionUser = user || null;
+  sessionUser = user
+    ? {
+        ...user,
+        name: cleanProfileName(user.name),
+        phone: cleanProfilePhone(user.phone),
+      }
+    : null;
+}
+
+function cleanProfileName(value = "") {
+  return String(value).trim().replace(/^["'“”‘’]+|["'“”‘’]+$/g, "").trim();
+}
+
+function cleanProfilePhone(value = "") {
+  return String(value).replace(/[^+()\d\s.-]/g, "").trim();
 }
 
 const url = (path) => `#/${path}`;
@@ -321,12 +335,17 @@ async function catalog() {
   filterForm.onsubmit = (event) => {
     event.preventDefault();
     Object.assign(state, Object.fromEntries(new FormData(filterForm)));
+    document.querySelector("#filter-drawer").open = false;
     update();
   };
   document.querySelector(".clear-filters").onclick = () => {
     filterForm.reset();
     state.course = state.condition = state.min = state.max = "";
+    document.querySelector("#filter-drawer").open = false;
     update();
+  };
+  document.querySelector(".filter-close").onclick = () => {
+    document.querySelector("#filter-drawer").open = false;
   };
   document.querySelector("#sort-select").onchange = (event) => {
     state.sort = event.target.value;
@@ -706,7 +725,9 @@ async function profile() {
   const initials = user.name.split(/\s+/).map((part) => part[0]).join("").slice(0, 2).toUpperCase();
   shell(view("profile-page", {
     titleMarkup: pageTitle("YOUR DETAILS", "A little about you.", "Update the details you share with other students.", true),
-    avatarMarkup: user.avatar ? view("seller-photo", { avatar: user.avatar }) : escapeHtml(initials),
+    avatarMarkup: user.avatar
+      ? view("profile-avatar-image", { avatar: user.avatar, alt: "Your profile picture" })
+      : escapeHtml(initials),
     fields: formField("Full name", "name", "text", { required: true, value: user.name, autocomplete: "name" }) +
       formField("Phone number", "phone", "tel", { required: true, value: user.phone, autocomplete: "tel" }),
     arrowIcon: icon("arrow"),
@@ -728,9 +749,9 @@ async function profile() {
     }
     const reader = new FileReader();
     reader.onload = () => {
-      document.querySelector("#profile-avatar").innerHTML = view("cover-image", {
-        cover: reader.result,
-        title: "Your profile picture preview",
+      document.querySelector("#profile-avatar").innerHTML = view("profile-avatar-image", {
+        avatar: reader.result,
+        alt: "Selected profile picture preview",
       });
       document.querySelector("#form-error").textContent = "";
     };
@@ -915,10 +936,13 @@ async function adminAccounts() {
   const studentCount = accounts.filter((account) => account.role === "student").length;
   const rows = accounts.map((account) => {
     const isSelf = account.id === current()?.id;
-    const roles = ["student", "admin"].map((role) => view("option", {
-      value: role,
+    const roles = ["student", "admin"].map((role) => view("admin-account-role-option", {
+      id: account.id,
+      role,
       label: role === "student" ? "Student" : "Admin",
-      selected: role === account.role ? "selected" : "",
+      selected: String(role === account.role),
+      selectedClass: role === account.role ? "is-selected" : "",
+      disabled: isSelf ? "disabled" : "",
     })).join("");
     let actions;
     if (isSelf) {
@@ -931,12 +955,11 @@ async function adminAccounts() {
       });
     }
     return view("admin-account-row", {
-      name: account.name,
+      name: cleanProfileName(account.name),
       accountType: account.role === "admin" ? "DESK TEAM" : "STUDENT",
       email: account.email,
-      phone: account.phone,
+      phone: cleanProfilePhone(account.phone),
       id: account.id,
-      roleDisabled: isSelf ? "disabled" : "",
       roles,
       status: account.status,
       statusClass: account.status === "Suspended" ? "suspended" : "",
@@ -951,15 +974,23 @@ async function adminAccounts() {
     studentLabel: studentCount === 1 ? "student" : "students",
     rows,
   }), true);
-  document.querySelectorAll(".account-role").forEach((element) => {
-    element.onchange = async () => {
-      try {
-        await api.adminAccountRole(element.dataset.id, element.value);
-        await adminAccounts();
-      } catch (error) {
-        window.alert(error.message || "Could not update this account role.");
-        await adminAccounts();
-      }
+  document.querySelectorAll(".account-role-option").forEach((element) => {
+    element.onclick = () => {
+      const account = accounts.find((item) => item.id === element.dataset.id);
+      const nextRole = element.dataset.role;
+      if (!account || account.id === current()?.id || account.role === nextRole) return;
+      const granting = nextRole === "admin";
+      confirmDialog(
+        granting ? "Grant admin access?" : "Remove admin access?",
+        granting
+          ? `${cleanProfileName(account.name)} will be able to manage books, accounts, and messages.`
+          : `${cleanProfileName(account.name)} will return to student access.`,
+        async () => {
+          await api.adminAccountRole(account.id, nextRole);
+          await adminAccounts();
+        },
+        granting ? "Grant access" : "Change to student",
+      );
     };
   });
   document.querySelectorAll(".suspend-account").forEach((element) => {
@@ -1021,8 +1052,12 @@ async function adminInquiries() {
   });
 }
 
-function confirmDialog(title, message, onConfirm) {
-  modal.innerHTML = view("confirm-dialog", { title, message });
+function confirmDialog(title, message, onConfirm, confirmText = "Yes, delete") {
+  modal.innerHTML = view("confirm-dialog", { title, message, confirmText });
+  if (confirmText !== "Yes, delete") {
+    modal.querySelector("#modal-confirm").classList.remove("danger-button");
+    modal.querySelector("#modal-confirm").classList.add("confirm-button");
+  }
   modal.showModal();
   modal.querySelectorAll(".modal-close,#modal-cancel").forEach((element) => {
     element.onclick = () => modal.close();

@@ -1,11 +1,17 @@
 import { query } from "../config/database.js";
 
+export const cleanAccountName = (value = "") =>
+  String(value).trim().replace(/^["'“”‘’]+|["'“”‘’]+$/g, "").trim();
+
+export const cleanAccountPhone = (value = "") =>
+  String(value).replace(/["'“”‘’=]/g, "").trim();
+
 const publicUser = (row) =>
   row && {
     id: row.id,
-    name: row.name,
+    name: cleanAccountName(row.name),
     email: row.email,
-    phone: row.phone,
+    phone: cleanAccountPhone(row.phone),
     role: row.role,
     status: row.status === "active" ? "Active" : "Suspended",
     avatar: row.avatar_url || "",

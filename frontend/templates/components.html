@@ -43,8 +43,8 @@
   <details class="filter-drawer" id="filter-drawer"><summary>Filter the shelf <span>＋</span></summary><form id="filter-form" class="filters">
     <label>Course code<input name="course" placeholder="e.g. CS-301"></label><label>Condition<select name="condition"><option value="">Any condition</option>{{{conditions}}}</select></label>
     <label>Min price<input name="min" type="number" min="0" placeholder="0"></label><label>Max price<input name="max" type="number" min="0" placeholder="Any"></label>
-    <button class="button filter-apply">Apply filters</button><button type="button" class="text-button clear-filters">Clear all</button>
+    <button class="button filter-apply">Apply filters</button><button type="button" class="text-button clear-filters">Clear all</button><button type="button" class="text-button filter-close">Close filters</button>
   </form></details>
 </template>
 <template id="option"><option {{selected}} value="{{value}}">{{label}}</option></template>
-<template id="confirm-dialog"><div class="modal-head"><span class="eyebrow">A QUICK CHECK</span><button class="modal-close" aria-label="Close">×</button></div><h2 id="modal-title">{{title}}</h2><p>{{message}}</p><div class="modal-actions"><button class="button danger-button" id="modal-confirm">Yes, delete</button><button class="button outline" id="modal-cancel">Keep it</button></div></template>
+<template id="confirm-dialog"><div class="modal-head"><span class="eyebrow">A QUICK CHECK</span><button class="modal-close" aria-label="Close">×</button></div><h2 id="modal-title">{{title}}</h2><p>{{message}}</p><div class="modal-actions"><button class="button danger-button" id="modal-confirm">{{confirmText}}</button><button class="button outline" id="modal-cancel">Keep it</button></div></template>

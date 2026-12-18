@@ -78,3 +78,38 @@
 .admin-listings-table .admin-status{max-width:130px;min-height:34px;padding:5px 8px;border:1px solid rgba(242,233,216,.45);background:#29251f;color:var(--paper);font-size:11px}
 .admin-shortcuts a[href="#/listing/new"]{background:rgba(240,180,41,.08)}
 @media(max-width:760px){.admin-listings-toolbar{align-items:flex-start;flex-direction:column;padding:14px 0}.admin-listings-toolbar .button{width:100%}.admin-listings-table{min-width:1000px}}
+
+/* Mobile catalog filters stay within the phone viewport; the book code keeps clear of the punch detail. */
+@media(max-width:760px){
+  .filters{position:fixed;left:16px;right:16px;top:auto;bottom:calc(16px + env(safe-area-inset-bottom));width:auto;max-height:min(72dvh,620px);overflow-y:auto;overscroll-behavior:contain;z-index:30;padding:18px;box-shadow:5px 5px 0 var(--ink)}
+  .filter-close{display:block;grid-column:1/-1;justify-self:start}
+  .punch{top:141px;left:5px}
+}
+@media(min-width:761px){.filter-close{display:none}}
+.punch{top:181px}
+.profile-avatar{position:relative;padding:0}
+.profile-avatar .profile-avatar-image{position:absolute;inset:0;display:block;width:100%;height:100%;max-width:none;padding:0;border:0;border-radius:50%;background:transparent;object-fit:cover;object-position:center}
+
+/* Each account is its own card so role controls and actions never run into another person. */
+.admin-account-list{display:grid;gap:12px}
+.account-card{display:grid;grid-template-columns:minmax(150px,1.05fr) minmax(190px,1.35fr) minmax(160px,1.05fr) minmax(92px,.62fr) minmax(175px,1.15fr);align-items:center;gap:17px;min-width:0;padding:18px 20px;border:1px solid rgba(242,233,216,.42);background:rgba(242,233,216,.035)}
+.account-card:hover{background:rgba(242,233,216,.065)}
+.account-card-cell{display:flex;min-width:0;flex-direction:column;align-items:flex-start;gap:5px}
+.account-card-label{color:var(--mustard);font:600 9px var(--mono);letter-spacing:.08em}
+.account-person>b{font:600 17px var(--display);line-height:1.2;overflow-wrap:anywhere}
+.account-card-cell small{color:rgba(242,233,216,.58);font:9px var(--mono);letter-spacing:.035em;overflow-wrap:anywhere}
+.account-contact>a{color:var(--paper);font-size:12px;overflow-wrap:anywhere;text-decoration:underline;text-decoration-color:rgba(242,233,216,.35);text-underline-offset:3px}
+.account-role-switch{display:inline-flex;max-width:100%;gap:3px;padding:3px;border:1px solid rgba(242,233,216,.28);background:#211f1b}
+.account-role-option{min-height:32px;padding:6px 9px;border:1px solid transparent;background:transparent;color:rgba(242,233,216,.75);font:600 9px var(--mono);text-transform:uppercase;cursor:pointer}
+.account-role-option:hover:not(:disabled){border-color:rgba(242,233,216,.45);color:var(--paper)}
+.account-role-option.is-selected[data-role="student"]{background:var(--green);color:var(--paper)}
+.account-role-option.is-selected[data-role="admin"]{background:var(--mustard);color:var(--ink)}
+.account-role-option:disabled{opacity:.58;cursor:not-allowed}
+.account-actions{display:flex;flex-direction:row;align-items:center;flex-wrap:wrap;gap:5px}
+.account-actions .table-action{margin:0;padding:7px 8px}
+.account-state .account-status{margin-top:2px}
+@media(max-width:1050px){.account-card{grid-template-columns:minmax(150px,1fr) minmax(180px,1.25fr) minmax(150px,1fr);gap:15px}.account-state,.account-actions{grid-column:auto}}
+@media(max-width:700px){.account-card{grid-template-columns:repeat(2,minmax(0,1fr));gap:15px;padding:16px}.account-actions{grid-column:1/-1}}
+@media(max-width:420px){.account-card{grid-template-columns:minmax(0,1fr);gap:12px}.account-actions{grid-column:auto}.account-card-cell{width:100%}.account-actions .table-action{padding:7px 9px}}
+.dialog .confirm-button,dialog .confirm-button{background:var(--green);color:var(--paper)}
+@media(max-width:760px){.punch{top:141px}}

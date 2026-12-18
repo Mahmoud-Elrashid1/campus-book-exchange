@@ -1,4 +1,5 @@
 import { query } from "../config/database.js";
+import { cleanAccountName } from "./users.model.js";
 
 const statusToApi = {
   pending_approval: "Pending approval",
@@ -105,7 +106,7 @@ export async function findPublicListingDetails(id) {
     ...toListing(row),
     seller: {
       id: row.owner_id,
-      name: row.seller_name,
+      name: cleanAccountName(row.seller_name),
       avatar: row.seller_avatar || "",
     },
   };
