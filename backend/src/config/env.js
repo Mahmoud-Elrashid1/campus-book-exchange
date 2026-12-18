@@ -51,6 +51,8 @@ export function validateEnvironment({
   }
 
   if (missing.length) {
-    throw new Error(`Missing or incomplete environment configuration: ${missing.join("; ")}`);
+    throw new Error(
+      `Missing or incomplete environment configuration: ${missing.join("; ")}`,
+    );
   }
 }

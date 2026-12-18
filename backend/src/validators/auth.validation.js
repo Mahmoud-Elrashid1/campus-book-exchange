@@ -1,12 +1,7 @@
 const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const phonePattern = /^[+()\d\s.-]+$/;
 
-const registrationFields = new Set([
-  "name",
-  "email",
-  "phone",
-  "password",
-]);
+const registrationFields = new Set(["name", "email", "phone", "password"]);
 const signInFields = new Set(["email", "password"]);
 
 function validateBody(body, allowedFields) {
@@ -63,7 +58,8 @@ export function validateRegistration(body) {
   }
   const passwordBytes = Buffer.byteLength(password, "utf8");
   if (password.length < 8 || passwordBytes > 72) {
-    errors.password = "Password must be at least 8 characters and no more than 72 bytes.";
+    errors.password =
+      "Password must be at least 8 characters and no more than 72 bytes.";
   }
 
   return {

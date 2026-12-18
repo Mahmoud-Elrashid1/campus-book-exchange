@@ -1,0 +1,7 @@
+<template id="auth-page">
+  <section class="form-page"><div class="form-illustration"><div class="mini-card"><span>FILED UNDER</span><b>FRESH<br>STARTS</b><small>GOOD BOOKS, GOOD COMPANY</small></div><p>Pass it on.<br><em>Pay it forward.</em></p><span class="form-spark">✳</span></div>
+    <div class="form-panel">{{{titleMarkup}}}<form id="auth-form" novalidate>{{{fields}}}<p class="form-error" id="form-error" aria-live="polite"></p><button type="submit" class="button form-submit">{{submitText}} {{{arrowIcon}}}</button></form>
+      <p class="form-switch">{{switchText}} <a href="{{switchHref}}">{{switchLink}}</a></p><div class="demo-hint">{{hint}}</div>
+    </div>
+  </section>
+</template>

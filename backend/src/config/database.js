@@ -5,8 +5,6 @@ import { env } from "./env.js";
 const { Pool } = pg;
 
 export const pool = new Pool({
-  // node-postgres treats sslmode=require as certificate verification. Supabase
-  // uses its own CA, so remove that URL option and supply the project CA below.
   connectionString: (() => {
     const url = new URL(env.databaseUrl);
     if (env.databaseSsl) url.searchParams.delete("sslmode");
@@ -18,7 +16,10 @@ export const pool = new Pool({
   ...(env.databaseSsl
     ? {
         ssl: {
-          ca: readFileSync(new URL("./certs/supabase-prod-ca.crt", import.meta.url), "utf8"),
+          ca: readFileSync(
+            new URL("./certs/supabase-prod-ca.crt", import.meta.url),
+            "utf8",
+          ),
           rejectUnauthorized: true,
         },
       }

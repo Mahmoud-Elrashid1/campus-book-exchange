@@ -51,7 +51,10 @@ export async function listUsers() {
   return rows.map(publicUser);
 }
 
-export async function updateUserProfile(id, { name, phone, avatarUrl, avatarPublicId }) {
+export async function updateUserProfile(
+  id,
+  { name, phone, avatarUrl, avatarPublicId },
+) {
   const { rows } = await query(
     `UPDATE users
      SET name = $2,

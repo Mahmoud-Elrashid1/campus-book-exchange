@@ -11,8 +11,6 @@ import {
 
 const ID = "3f2b8c1e-5a4d-4e6f-9b7a-1c2d3e4f5a6b";
 
-// ---------- validation ----------
-
 test("browse query: defaults", () => {
   const { valid, data } = validateCatalogQuery({});
   assert.equal(valid, true);
@@ -96,8 +94,6 @@ test("listing id: accepts UUIDs only", () => {
   }
 });
 
-// ---------- service (fake model, no database) ----------
-
 const book = (overrides) => ({
   id: ID,
   ownerId: "owner-1",
@@ -132,7 +128,9 @@ function fakeModel(rows = [], extra = {}) {
     },
     async findPublicListingDetails(id) {
       const row = rows.find((r) => r.id === id && r.status === "Available");
-      return row && { ...row, seller: { id: row.ownerId, name: "Sara", avatar: "" } };
+      return (
+        row && { ...row, seller: { id: row.ownerId, name: "Sara", avatar: "" } }
+      );
     },
     async findListingById(id) {
       return rows.find((r) => r.id === id) || null;
@@ -151,8 +149,12 @@ test("service.browse: default shelf shows available books only", async () => {
     book({ id: "a", title: "A" }),
     book({ id: "b", title: "B", status: "Sold" }),
   ]);
-  const { items, meta } = await createCatalogService(model).browseCatalog(query());
-  assert.deepEqual(items.map((i) => i.id), ["a"]);
+  const { items, meta } =
+    await createCatalogService(model).browseCatalog(query());
+  assert.deepEqual(
+    items.map((i) => i.id),
+    ["a"],
+  );
   assert.equal(meta.total, 1);
 });
 
@@ -189,13 +191,20 @@ test("service.browse: sorting", async () => {
 
 test("service.browse: pagination meta and slicing", async () => {
   const rows = Array.from({ length: 25 }, (_, i) =>
-    book({ id: `id-${i}`, createdAt: `2026-01-${String(i + 1).padStart(2, "0")}` }),
+    book({
+      id: `id-${i}`,
+      createdAt: `2026-01-${String(i + 1).padStart(2, "0")}`,
+    }),
   );
   const service = createCatalogService(fakeModel(rows));
   const page3 = await service.browseCatalog(query({ page: "3", limit: "10" }));
   assert.equal(page3.items.length, 5);
   assert.deepEqual(
-    { total: page3.meta.total, totalPages: page3.meta.totalPages, hasMore: page3.meta.hasMore },
+    {
+      total: page3.meta.total,
+      totalPages: page3.meta.totalPages,
+      hasMore: page3.meta.hasMore,
+    },
     { total: 25, totalPages: 3, hasMore: false },
   );
   const beyond = await service.browseCatalog(query({ page: "9", limit: "10" }));
@@ -212,16 +221,25 @@ test("service.browse: search text is escaped so % and _ match literally", async 
 });
 
 test("service.browse: public items hide internal fields", async () => {
-  const { items } = await createCatalogService(fakeModel([book()])).browseCatalog(query());
+  const { items } = await createCatalogService(
+    fakeModel([book()]),
+  ).browseCatalog(query());
   const json = JSON.stringify(items);
-  for (const secret of ["secret-public-id", "internal note", "owner-1", "reviewedAt"]) {
+  for (const secret of [
+    "secret-public-id",
+    "internal note",
+    "owner-1",
+    "reviewedAt",
+  ]) {
     assert.equal(json.includes(secret), false, `${secret} leaked`);
   }
   assert.equal(items[0].isAvailable, true);
 });
 
 test("service.details: available book includes the seller", async () => {
-  const result = await createCatalogService(fakeModel([book()])).getBookDetails(ID);
+  const result = await createCatalogService(fakeModel([book()])).getBookDetails(
+    ID,
+  );
   assert.equal(result.seller.name, "Sara");
   assert.equal(result.ownerId, "owner-1");
   assert.equal(JSON.stringify(result).includes("secret-public-id"), false);

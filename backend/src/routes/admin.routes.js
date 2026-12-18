@@ -5,8 +5,6 @@ import { requireRole } from "../middleware/requireRole.js";
 
 const router = Router();
 
-// All admin endpoints are protected by the same session and role checks used
-// by the rest of the API.
 router.use(requireAuth, requireRole("admin"));
 
 router.get("/summary", controller.summary);

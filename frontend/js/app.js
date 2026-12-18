@@ -1,0 +1,1081 @@
+import { api } from "./api.js";
+import { CURRENCY } from "./data.js";
+
+const app = document.querySelector("#app");
+const modal = document.querySelector("#modal");
+const templateFiles = [
+  "layout.html",
+  "components.html",
+  "catalog.html",
+  "auth.html",
+  "student.html",
+  "admin.html",
+];
+const templates = new Map();
+let sessionUser = null;
+let sessionReady = false;
+
+function escapeHtml(value = "") {
+  return String(value).replace(/[&<>"']/g, (character) => ({
+    "&": "&amp;",
+    "<": "&lt;",
+    ">": "&gt;",
+    '"': "&quot;",
+    "'": "&#39;",
+  })[character]);
+}
+
+async function loadTemplates() {
+  await Promise.all(templateFiles.map(async (file) => {
+    const response = await fetch(`/frontend/templates/${file}`);
+    if (!response.ok) throw new Error(`Could not load the ${file} view templates.`);
+    const source = new DOMParser().parseFromString(await response.text(), "text/html");
+    source.querySelectorAll("template[id]").forEach((element) => {
+      templates.set(element.id, element.innerHTML.trim());
+    });
+  }));
+}
+
+function view(name, values = {}) {
+  const source = templates.get(name);
+  if (source === undefined) throw new Error(`View template “${name}” was not found.`);
+  return source.replace(/\{\{\{\s*(\w+)\s*\}\}\}|\{\{\s*(\w+)\s*\}\}/g, (_match, rawKey, key) => {
+    const value = values[rawKey || key] ?? "";
+    return rawKey ? String(value) : escapeHtml(value);
+  });
+}
+
+const money = (amount) => Number(amount) === 0
+  ? "Free"
+  : new Intl.NumberFormat(CURRENCY.locale, {
+      style: "currency",
+      currency: CURRENCY.code,
+      maximumFractionDigits: CURRENCY.digits,
+    }).format(amount);
+
+const date = (value) => new Intl.DateTimeFormat("en", {
+  day: "numeric",
+  month: "short",
+  year: "numeric",
+}).format(new Date(value));
+
+const current = () => sessionUser;
+
+function setUser(user) {
+  sessionUser = user || null;
+}
+
+const url = (path) => `#/${path}`;
+
+function go(path) {
+  location.hash = `/${path}`;
+}
+
+function icon(name) {
+  return view(name === "search" ? "icon-search" : name === "bookmark" ? "icon-bookmark" : "icon-arrow");
+}
+
+function pageTitle(kicker, title, description = "", emphasized = false) {
+  const descriptionMarkup = description
+    ? view("page-description", { description })
+    : "";
+  return view(emphasized ? "page-title-em" : "page-title", {
+    kicker,
+    title,
+    before: emphasized ? title.before : "",
+    emphasis: emphasized ? title.emphasis : "",
+    after: emphasized ? title.after : "",
+    descriptionMarkup,
+  });
+}
+
+function header() {
+  const user = current();
+  const links = [{ href: url(""), label: "Browse" }];
+  if (!user) links.push({ href: url("signin"), label: "Sign in" });
+  if (user?.role === "student") {
+    links.push(
+      { href: url("my-listings"), label: "My shelf" },
+      { href: url("inbox"), label: "Inbox" },
+      { href: url("profile"), label: "Profile" },
+    );
+  }
+  if (user?.role === "admin") {
+    links.push(
+      { href: url("admin"), label: "Desk" },
+      { href: url("admin/listings"), label: "Catalog" },
+      { href: url("admin/accounts"), label: "Accounts" },
+      { href: url("admin/inquiries"), label: "Inquiries" },
+    );
+  }
+  const navLinks = links.map((link) => view("nav-link", link)).join("") +
+    (user ? view("nav-signout") : "");
+  const accountActions = user
+    ? view("user-actions", {
+        profileHref: url(user.role === "admin" ? "admin" : "profile"),
+        firstName: user.name.split(" ")[0],
+      })
+    : view("guest-actions", { arrowIcon: icon("arrow") });
+  return view("header", {
+    bookmarkIcon: icon("bookmark"),
+    searchIcon: icon("search"),
+    navLinks,
+    accountActions,
+  });
+}
+
+function shell(content, admin = false) {
+  document.body.classList.toggle("admin-mode", admin);
+  app.innerHTML = view("layout", {
+    adminClass: admin ? "admin-shell" : "",
+    header: header(),
+    content,
+    footer: view("footer", { bookmarkIcon: icon("bookmark") }),
+  });
+  document.querySelector("#signout")?.addEventListener("click", signOut);
+  document.querySelector("#mobile-signout")?.addEventListener("click", signOut);
+  document.querySelector("#quick-search")?.addEventListener("submit", (event) => {
+    event.preventDefault();
+    go(`?q=${encodeURIComponent(event.currentTarget.q.value)}`);
+  });
+  document.querySelector("#mobile-search")?.addEventListener("click", () => {
+    const search = document.querySelector(".header-search");
+    const open = search?.classList.toggle("search-open") || false;
+    document.querySelector("#mobile-search")?.setAttribute("aria-expanded", String(open));
+    document.querySelector("#q-head")?.focus();
+  });
+  document.querySelector("#mobile-menu")?.addEventListener("click", (event) => {
+    const nav = document.querySelector("#main-nav");
+    const open = nav?.classList.toggle("mobile-open") || false;
+    event.currentTarget.setAttribute("aria-expanded", String(open));
+    event.currentTarget.setAttribute("aria-label", open ? "Close navigation" : "Open navigation");
+  });
+}
+
+function cover(book) {
+  const title = book.title || "A good read";
+  if (book.cover) return view("cover-image", { cover: book.cover, title });
+  const initials = (book.title || "Book")
+    .split(/\s+/)
+    .slice(0, 2)
+    .map((part) => part[0])
+    .join("");
+  return view("cover-placeholder", {
+    title,
+    color: book.color || "#1F5A4A",
+    initials,
+    course: book.course || "NEW CHAPTER",
+  });
+}
+
+function statusStamp(status) {
+  return view("status-stamp", {
+    status,
+    statusClass: status.toLowerCase().replace(/\s+/g, "-"),
+  });
+}
+
+function bookCard(book, index) {
+  return view("book-card", {
+    tilt: ((index % 5) - 2) * 0.42,
+    href: url(`book/${encodeURIComponent(book.id)}`),
+    title: book.title,
+    coverMarkup: cover(book),
+    course: book.course || "",
+    isbn: book.isbn || "ISBN not listed",
+    author: book.author || "Author unknown",
+    condition: book.condition,
+    priceClass: book.price === 0 ? "free-tag" : "",
+    priceText: book.price === 0 ? "✳ FREE" : money(book.price),
+    date: date(book.createdAt),
+  });
+}
+
+function formField(label, name, type = "text", options = {}) {
+  const attributes = {
+    wideClass: options.wide ? "wide" : "",
+    label,
+    name,
+    type,
+    required: options.required ? "required" : "",
+    min: options.min != null ? `min="${options.min}"` : "",
+    autocomplete: options.autocomplete ? `autocomplete="${options.autocomplete}"` : "",
+    value: options.value !== undefined ? `value="${options.value}"` : "",
+    placeholder: options.placeholder ? `placeholder="${options.placeholder}"` : "",
+    hintMarkup: options.hint ? view("field-hint", { hint: options.hint }) : "",
+    toggleMarkup: options.toggle ? view("password-toggle") : "",
+  };
+  return view("field", attributes);
+}
+
+async function signOut() {
+  try {
+    await api.signOut();
+    setUser(null);
+    go("");
+  } catch (error) {
+    window.alert(error.message || "Could not sign out. Please try again.");
+  }
+}
+
+async function catalog() {
+  const params = new URLSearchParams(location.hash.split("?")[1] || "");
+  const state = {
+    query: params.get("q") || "",
+    course: "",
+    condition: "",
+    min: "",
+    max: "",
+    sort: "newest",
+    page: 1,
+  };
+  const conditions = ["New", "Like new", "Good", "Fair", "Worn"]
+    .map((label) => view("option", { label, value: label, selected: "" }))
+    .join("");
+  const sortOptions = [
+    ["newest", "Newest first"],
+    ["price-low", "Price: low to high"],
+    ["price-high", "Price: high to low"],
+    ["oldest", "Oldest first"],
+    ["title-asc", "Title: A to Z"],
+    ["title-desc", "Title: Z to A"],
+  ].map(([value, label]) => view("sort-option", { value, label })).join("");
+  shell(view("catalog-page", {
+    hero: view("hero", { searchIcon: icon("search"), arrowIcon: icon("arrow") }),
+    filters: view("filters", { conditions }),
+    sortOptions,
+  }));
+  const heroForm = document.querySelector("#hero-search");
+  const headForm = document.querySelector("#quick-search");
+  const filterForm = document.querySelector("#filter-form");
+  if (state.query) {
+    heroForm.q.value = state.query;
+    document.querySelector("#q-head").value = state.query;
+  }
+
+  const update = async (append = false) => {
+    if (!append) state.page = 1;
+    const count = document.querySelector("#result-count");
+    let result;
+    try {
+      result = await api.getCatalog(state);
+    } catch (error) {
+      if (append) state.page -= 1;
+      count.textContent = error.fields?.min || error.message || "Could not load the shelf. Try again.";
+      return;
+    }
+    const { books, meta } = result;
+    count.textContent = meta.source === "demo"
+      ? `${meta.total} sample ${meta.total === 1 ? "book" : "books"} in demo mode`
+      : `${meta.total} ${meta.total === 1 ? "book" : "books"} on the shelf`;
+    document.querySelector("#active-search").innerHTML = state.query
+      ? view("catalog-search", { query: state.query })
+      : "";
+    const grid = document.querySelector("#book-grid");
+    if (append) {
+      const offset = grid.children.length;
+      grid.insertAdjacentHTML("beforeend", books.map((book, index) => bookCard(book, offset + index)).join(""));
+    } else {
+      grid.innerHTML = books.length
+        ? books.map(bookCard).join("")
+        : view("empty-catalog");
+    }
+    document.querySelector("#load-more").innerHTML = meta.hasMore
+      ? view("load-more")
+      : "";
+    document.querySelector("#load-more-button")?.addEventListener("click", () => {
+      state.page += 1;
+      update(true);
+    });
+    document.querySelector(".clear-query")?.addEventListener("click", () => {
+      state.query = "";
+      heroForm.q.value = "";
+      headForm.q.value = "";
+      update();
+    });
+    document.querySelector(".clear-all")?.addEventListener("click", () => {
+      filterForm.reset();
+      state.course = state.condition = state.min = state.max = "";
+      update();
+    });
+  };
+
+  heroForm.onsubmit = (event) => {
+    event.preventDefault();
+    state.query = heroForm.q.value.trim();
+    headForm.q.value = state.query;
+    update();
+    document.querySelector("#catalog").scrollIntoView({ behavior: "smooth" });
+  };
+  headForm.onsubmit = (event) => {
+    event.preventDefault();
+    state.query = headForm.q.value.trim();
+    heroForm.q.value = state.query;
+    update();
+    document.querySelector("#catalog").scrollIntoView({ behavior: "smooth" });
+  };
+  filterForm.onsubmit = (event) => {
+    event.preventDefault();
+    Object.assign(state, Object.fromEntries(new FormData(filterForm)));
+    update();
+  };
+  document.querySelector(".clear-filters").onclick = () => {
+    filterForm.reset();
+    state.course = state.condition = state.min = state.max = "";
+    update();
+  };
+  document.querySelector("#sort-select").onchange = (event) => {
+    state.sort = event.target.value;
+    update();
+  };
+  await update();
+}
+
+async function details(id) {
+  const book = await api.getCatalogBook(id);
+  const user = current();
+  if (!book) return notFound();
+  const owner = book.seller;
+  let contactMarkup;
+  if (book.isDemo) {
+    contactMarkup = view("book-notice", { message: "Sample listing for preview only. It is not available to contact." });
+  } else if (book.status !== "Available") {
+    contactMarkup = view("book-notice", { message: `This book is ${book.status.toLowerCase()} and can’t receive new inquiries.` });
+  } else if (!user) {
+    contactMarkup = view("contact-signin", { arrowIcon: icon("arrow") });
+  } else if (user.id === book.ownerId) {
+    contactMarkup = view("book-notice", { message: "This is your listing. You can’t send an inquiry to yourself." });
+  } else if (user.role !== "student") {
+    contactMarkup = view("book-notice", { message: "Only student accounts can send inquiries about available listings." });
+  } else {
+    contactMarkup = view("inquiry-form", { arrowIcon: icon("arrow") });
+  }
+  const sellerAvatar = owner?.avatar
+    ? view("seller-photo", { avatar: owner.avatar })
+    : view("seller-initials", {
+        initials: (owner?.name || "?").split(" ").map((part) => part[0]).join("").slice(0, 2),
+      });
+  shell(view("book-detail", {
+    coverMarkup: cover(book),
+    statusMarkup: statusStamp(book.status),
+    condition: book.condition,
+    course: book.course || "",
+    isbn: book.isbn || "ISBN not listed",
+    title: book.title,
+    author: book.author || "Author unknown",
+    price: money(book.price),
+    description: book.description,
+    sellerAvatar,
+    sellerName: owner?.name || "Campus student",
+    date: date(book.createdAt),
+    contactMarkup,
+  }));
+  document.querySelector("#inquiry-form")?.addEventListener("submit", async (event) => {
+    event.preventDefault();
+    const form = event.currentTarget;
+    const button = form.querySelector("button");
+    const error = form.querySelector("#form-error");
+    const success = form.querySelector("#form-success");
+    error.textContent = "";
+    success.textContent = "";
+    if (form.message.value.trim().length < 8) {
+      error.textContent = "Please add a little more detail (at least 8 characters).";
+      return;
+    }
+    button.disabled = true;
+    button.textContent = "Sending…";
+    try {
+      await api.sendInquiry({ listingId: book.id, message: form.message.value.trim() }, user);
+      form.reset();
+      success.textContent = "Message sent! You can follow replies in your inbox.";
+    } catch (error) {
+      error.textContent = error.message;
+    } finally {
+      button.disabled = false;
+      button.textContent = `Send inquiry ${icon("arrow")}`;
+    }
+  });
+}
+
+function authPage(kind) {
+  const register = kind === "register";
+  const titleMarkup = register
+    ? pageTitle("JOIN THE SHELF", "Make room for a good read.", "Create a student account to list books and message sellers.")
+    : pageTitle("WELCOME BACK", "Pick up where you left off.", "Sign in to your campus bookshelf.");
+  const fields = [
+    ...(register ? [formField("Full name", "name", "text", { required: true, autocomplete: "name" })] : []),
+    formField("Email address", "email", "email", { required: true, autocomplete: "email", placeholder: "you@campus.edu" }),
+    ...(register ? [formField("Phone number", "phone", "tel", { required: true, autocomplete: "tel", placeholder: "01X XXX XXXX" })] : []),
+    formField("Password", "password", "password", { required: true, autocomplete: register ? "new-password" : "current-password", toggle: true }),
+  ].join("");
+  shell(view("auth-page", {
+    titleMarkup,
+    fields,
+    submitText: register ? "Create account" : "Sign in",
+    switchText: register ? "Already on the shelf?" : "New to the exchange?",
+    switchHref: url(register ? "signin" : "register"),
+    switchLink: register ? "Sign in" : "Create an account",
+    hint: register ? "Use a password with at least 8 characters." : "Use the password for your campus account.",
+    arrowIcon: icon("arrow"),
+  }));
+  document.querySelector(".show-password").onclick = (event) => {
+    const input = document.querySelector("#password");
+    const show = input.type === "password";
+    input.type = show ? "text" : "password";
+    event.currentTarget.textContent = show ? "Hide" : "Show";
+    event.currentTarget.setAttribute("aria-label", show ? "Hide password" : "Show password");
+  };
+  document.querySelector("#auth-form").onsubmit = async (event) => {
+    event.preventDefault();
+    const form = event.currentTarget;
+    const data = Object.fromEntries(new FormData(form));
+    const error = document.querySelector("#form-error");
+    const button = form.querySelector("button[type=submit]");
+    error.textContent = "";
+    form.querySelectorAll(".field-error").forEach((element) => (element.textContent = ""));
+    if (register && data.name.trim().length < 2) form.querySelector('[data-error="name"]').textContent = "Enter your full name.";
+    if (register && !/^[+()\d\s.-]{7,40}$/.test(data.phone.trim())) form.querySelector('[data-error="phone"]').textContent = "Enter a valid phone number.";
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(data.email)) form.querySelector('[data-error="email"]').textContent = "Enter a valid email address.";
+    if (register && data.password.length < 8) form.querySelector('[data-error="password"]').textContent = "Use at least 8 characters.";
+    if (form.querySelector(".field-error:not(:empty)")) return;
+    button.disabled = true;
+    button.textContent = register ? "Creating account…" : "Signing in…";
+    try {
+      const user = register
+        ? await api.register({ ...data, email: data.email.toLowerCase() })
+        : await api.signIn(data.email, data.password);
+      setUser(user);
+      go(user.role === "admin" ? "admin" : "");
+    } catch (requestError) {
+      const fieldErrors = requestError.fields || {};
+      for (const [field, message] of Object.entries(fieldErrors)) {
+        const element = form.querySelector(`[data-error="${field}"]`);
+        if (element) element.textContent = message;
+      }
+      if (!Object.keys(fieldErrors).length) error.textContent = requestError.message;
+    } finally {
+      button.disabled = false;
+      button.innerHTML = `${register ? "Create account" : "Sign in"} ${icon("arrow")}`;
+    }
+  };
+}
+
+async function myListings() {
+  const user = current();
+  let rows;
+  try {
+    rows = await api.getListings({ includeHidden: true, ownerId: user.id });
+  } catch (error) {
+    shell(view("retry-message", {
+      kicker: "YOUR STUDENT SHELF",
+      title: "Your shelf couldn’t load.",
+      message: error.message || "Please try again.",
+    }));
+    document.querySelector("#retry").onclick = myListings;
+    return;
+  }
+  const cards = rows.map((book) => {
+    let reviewNote = "";
+    if (book.status === "Pending approval") reviewNote = view("review-pending");
+    if (book.status === "Declined") reviewNote = view("review-declined");
+    let statusControl = "";
+    if (!["Pending approval", "Declined"].includes(book.status)) {
+      const options = ["Available", "Sold", "Hidden"].map((status) => view("option", {
+        label: status,
+        value: status,
+        selected: book.status === status ? "selected" : "",
+      })).join("");
+      statusControl = view("status-control", { id: book.id, options });
+    }
+    return view("my-listing-card", {
+      coverMarkup: cover(book),
+      statusMarkup: statusStamp(book.status),
+      course: book.course || "",
+      title: book.title,
+      price: money(book.price),
+      condition: book.condition,
+      reviewNote,
+      editHref: url(`listing/edit/${book.id}`),
+      statusControl,
+      id: book.id,
+    });
+  }).join("");
+  shell(view("my-listings", {
+    titleMarkup: pageTitle("YOUR STUDENT SHELF", "Your books, your way.", "List a book for review, then manage its status once it’s approved.", true),
+    countText: `${rows.length} ${rows.length === 1 ? "listing" : "listings"} filed`,
+    listingsMarkup: rows.length ? view("listings-list", { cards }) : view("empty-listings"),
+  }));
+  document.querySelectorAll("[data-status]").forEach((element) => {
+    element.onchange = async () => {
+      element.disabled = true;
+      try {
+        await api.updateListing(element.dataset.status, { status: element.value }, user);
+        await myListings();
+      } catch (error) {
+        window.alert(error.message || "Could not update this listing.");
+        await myListings();
+      }
+    };
+  });
+  document.querySelectorAll(".delete-listing").forEach((element) => {
+    element.onclick = () => confirmDialog(
+      "Delete this listing?",
+      "This permanently removes the book and its inquiries from your shelf.",
+      async () => {
+        await api.deleteListing(element.dataset.id, user);
+        await myListings();
+      },
+    );
+  });
+}
+
+async function listingForm(id) {
+  const user = current();
+  const edit = Boolean(id);
+  const book = edit
+    ? await api.getListing(id, user)
+    : { title: "", author: "", isbn: "", course: "", condition: "", description: "", price: "", cover: "", color: "#E4472B" };
+  if (edit && (!book || (user.role !== "admin" && book.ownerId !== user.id))) return denied();
+  const fields = [
+    formField("Book title", "title", "text", { required: true, value: book.title, wide: true, placeholder: "The name on the cover" }),
+    formField("Author", "author", "text", { value: book.author, placeholder: "If known" }),
+    formField("Course code", "course", "text", { value: book.course, placeholder: "e.g. CS-301" }),
+    formField("ISBN", "isbn", "text", { value: book.isbn, placeholder: "Optional" }),
+    view("condition-field", {
+      options: ["", "New", "Like new", "Good", "Fair", "Worn"].map((condition) => view("option", {
+        label: condition || "Choose one",
+        value: condition,
+        selected: book.condition === condition ? "selected" : "",
+      })).join(""),
+    }),
+    formField("Price (EGP)", "price", "number", { required: true, value: book.price, min: 0, placeholder: "0 means free" }),
+    view("textarea-field", { value: book.description || "" }),
+  ].join("");
+  shell(view("listing-form-page", {
+    backHref: url(user.role === "admin" ? "admin/listings" : "my-listings"),
+    backLabel: user.role === "admin" ? "all listings" : "my shelf",
+    titleMarkup: pageTitle(
+      edit ? "UPDATE YOUR LISTING" : "ADD TO THE SHELF",
+      edit ? "Make a few changes." : "Give a good book a new chapter.",
+      edit && user.role !== "admin"
+        ? "After you save, this listing will return to the admin review queue."
+        : edit ? "Update the listing details." : "Add the book details and submit it for administrator approval.",
+    ),
+    fields,
+    coverMarkup: cover(book),
+    submitText: edit ? "Save changes" : "Submit for approval",
+    arrowIcon: icon("arrow"),
+  }));
+  const fileInput = document.querySelector("#cover");
+  fileInput.onchange = () => {
+    const file = fileInput.files?.[0];
+    if (!file) return;
+    const error = document.querySelector("#form-error");
+    if (!new Set(["image/jpeg", "image/png", "image/webp"]).has(file.type)) {
+      error.textContent = "Choose a JPEG, PNG, or WebP image.";
+      fileInput.value = "";
+      return;
+    }
+    if (file.size > 2 * 1024 * 1024) {
+      error.textContent = "Choose an image smaller than 2 MB.";
+      fileInput.value = "";
+      return;
+    }
+    error.textContent = "";
+    const preview = URL.createObjectURL(file);
+    const previewImage = view("cover-image", { cover: preview, title: "Selected book cover preview" });
+    document.querySelector(".upload-box .cover-art").outerHTML = previewImage;
+  };
+  document.querySelector("#listing-form").onsubmit = async (event) => {
+    event.preventDefault();
+    const form = event.currentTarget;
+    const data = Object.fromEntries(new FormData(form));
+    const enteredPrice = data.price;
+    data.price = Number(enteredPrice);
+    const error = document.querySelector("#form-error");
+    error.textContent = "";
+    [
+      ["title", data.title.trim().length > 0, "Add the book title."],
+      ["condition", !!data.condition, "Choose the book condition."],
+      ["description", data.description.trim().length >= 10, "Write at least 10 characters about the book."],
+      ["price", enteredPrice.trim() !== "" && data.price >= 0 && Number.isFinite(data.price), "Enter a price of zero or more."],
+    ].forEach(([field, valid, message]) => {
+      const element = form.querySelector(`[data-error="${field}"]`);
+      if (element) element.textContent = valid ? "" : message;
+    });
+    if (form.querySelector(".field-error:not(:empty)")) return;
+    const button = form.querySelector(".form-submit");
+    button.disabled = true;
+    button.textContent = "Saving…";
+    try {
+      const selectedImage = fileInput.files?.[0];
+      delete data.coverFile;
+      if (selectedImage) {
+        button.textContent = "Uploading photo…";
+        Object.assign(data, await api.uploadBookImage(selectedImage));
+        button.textContent = "Saving listing…";
+      }
+      if (edit) await api.updateListing(id, data, user);
+      else await api.createListing(data, user.id);
+      go(user.role === "admin" ? "admin/listings" : "my-listings");
+    } catch (error) {
+      document.querySelector("#form-error").textContent = error.message;
+      for (const [field, message] of Object.entries(error.fields || {})) {
+        const element = form.querySelector(`[data-error="${field}"]`);
+        if (element) element.textContent = message;
+      }
+    } finally {
+      button.disabled = false;
+      button.innerHTML = `${edit ? "Save changes" : "Add to the shelf"} ${icon("arrow")}`;
+    }
+  };
+}
+
+async function inbox() {
+  const user = current();
+  let inquiries;
+  try {
+    inquiries = await api.getInquiries(user);
+  } catch (error) {
+    shell(view("retry-message", {
+      kicker: "NOTES PASSED ALONG",
+      title: "Your inbox couldn’t load.",
+      message: error.message || "Please try again.",
+    }));
+    document.querySelector("#retry").onclick = inbox;
+    return;
+  }
+  const received = inquiries.filter((item) => item.recipientId === user.id);
+  const sent = inquiries.filter((item) => item.senderId === user.id);
+  const activeTab = new URLSearchParams(location.hash.split("?")[1] || "").get("view") === "sent" ? "sent" : "received";
+  const visibleRows = activeTab === "received" ? received : sent;
+  const cards = visibleRows.length
+    ? visibleRows.map((item) => {
+        const direction = activeTab;
+        const other = direction === "received" ? item.sender : item.recipient;
+        const contactMarkup = direction === "received"
+          ? view("inquiry-contact", { email: other?.email || "", phone: other?.phone || "" })
+          : view("inquiry-sent");
+        return view("inquiry-card", {
+          title: item.listingTitle || "Removed listing",
+          date: date(item.createdAt),
+          message: item.message,
+          directionLabel: direction === "received" ? "FROM" : "SENT TO",
+          otherName: other?.name || "Campus student",
+          contactMarkup,
+        });
+      }).join("")
+    : view("empty-inbox", {
+        title: activeTab === "received" ? "No notes yet." : "No inquiries sent yet.",
+        message: activeTab === "received"
+          ? "When someone asks about your book, their message will land right here."
+          : "When you contact a seller, your message will be saved here.",
+        browseLink: activeTab === "sent" ? view("browse-link") : "",
+      });
+  const tabs = [
+    ["received", "Received", received.length],
+    ["sent", "Sent", sent.length],
+  ].map(([key, label, count]) => view("inbox-tab", {
+    selected: String(activeTab === key),
+    className: activeTab === key ? "active" : "",
+    href: url(key === "received" ? "inbox" : "inbox?view=sent"),
+    label,
+    count,
+  })).join("");
+  shell(view("inbox-page", {
+    titleMarkup: pageTitle("NOTES PASSED ALONG", "Your inbox.", "Keep track of the messages you’ve received and the inquiries you’ve sent."),
+    tabs,
+    cards,
+  }));
+}
+
+async function profile() {
+  const user = current();
+  const initials = user.name.split(/\s+/).map((part) => part[0]).join("").slice(0, 2).toUpperCase();
+  shell(view("profile-page", {
+    titleMarkup: pageTitle("YOUR DETAILS", "A little about you.", "Update the details you share with other students.", true),
+    avatarMarkup: user.avatar ? view("seller-photo", { avatar: user.avatar }) : escapeHtml(initials),
+    fields: formField("Full name", "name", "text", { required: true, value: user.name, autocomplete: "name" }) +
+      formField("Phone number", "phone", "tel", { required: true, value: user.phone, autocomplete: "tel" }),
+    arrowIcon: icon("arrow"),
+  }));
+  const fileInput = document.querySelector("#avatar");
+  fileInput.onchange = () => {
+    const image = fileInput.files?.[0];
+    if (!image) return;
+    const error = document.querySelector("#form-error");
+    if (image.size > 2 * 1024 * 1024) {
+      error.textContent = "Choose an image smaller than 2 MB.";
+      fileInput.value = "";
+      return;
+    }
+    if (!new Set(["image/jpeg", "image/png", "image/webp"]).has(image.type)) {
+      error.textContent = "Choose a JPG, PNG, or WebP image.";
+      fileInput.value = "";
+      return;
+    }
+    const reader = new FileReader();
+    reader.onload = () => {
+      document.querySelector("#profile-avatar").innerHTML = view("cover-image", {
+        cover: reader.result,
+        title: "Your profile picture preview",
+      });
+      document.querySelector("#form-error").textContent = "";
+    };
+    reader.readAsDataURL(image);
+  };
+  document.querySelector("#profile-form").onsubmit = async (event) => {
+    event.preventDefault();
+    const form = event.currentTarget;
+    const data = Object.fromEntries(new FormData(form));
+    const error = document.querySelector("#form-error");
+    const success = document.querySelector("#form-success");
+    const button = form.querySelector("button[type=submit]");
+    delete data.avatarFile;
+    error.textContent = "";
+    success.textContent = "";
+    if (data.name.trim().length < 2) error.textContent = "Enter your full name.";
+    else if (!/^\+?[\d\s()-]{8,}$/.test(data.phone)) error.textContent = "Enter a valid phone number.";
+    if (error.textContent) return;
+    try {
+      button.disabled = true;
+      button.textContent = "Saving…";
+      const image = fileInput.files?.[0];
+      if (image) {
+        button.textContent = "Uploading photo…";
+        Object.assign(data, await api.uploadProfileImage(image));
+      } else {
+        data.avatar = user.avatar || "";
+        data.avatarPublicId = user.avatarPublicId || "";
+      }
+      setUser(await api.updateProfile(user.id, data));
+      success.textContent = "Your profile is saved.";
+    } catch (requestError) {
+      error.textContent = requestError.message;
+    } finally {
+      button.disabled = false;
+      button.innerHTML = `Save profile ${icon("arrow")}`;
+    }
+  };
+}
+
+function adminLoadFailure(error) {
+  shell(view("message-page", {
+    titleMarkup: pageTitle("THE LIBRARY DESK", "The desk couldn’t load.", error?.message || "Please try again in a moment."),
+    href: url("admin"),
+    linkText: "Back to the desk",
+  }), true);
+}
+
+function adminListingTable(rows, accounts) {
+  const tableRows = rows.map((book) => {
+    const owner = accounts.find((account) => account.id === book.ownerId);
+    let actions;
+    if (book.status === "Pending approval") {
+      actions = view("admin-review-actions", { id: book.id });
+    } else if (book.status === "Declined") {
+      actions = view("admin-declined");
+    } else {
+      const options = ["Available", "Sold", "Hidden"].map((status) => view("option", {
+        value: status,
+        label: status,
+        selected: status === book.status ? "selected" : "",
+      })).join("");
+      actions = view("admin-status", { id: book.id, title: book.title, options });
+    }
+    return view("admin-listing-row", {
+      rowClass: book.status === "Pending approval" ? "pending-row" : "",
+      title: book.title,
+      course: book.course || "",
+      owner: owner?.name || "Unknown",
+      price: money(book.price),
+      stamp: statusStamp(book.status),
+      actions,
+      id: book.id,
+    });
+  }).join("");
+  return view("admin-listing-table", { rows: tableRows });
+}
+
+function bindAdminListingActions(refresh) {
+  document.querySelectorAll(".admin-status").forEach((element) => {
+    element.onchange = async () => {
+      try {
+        await api.adminListing(element.dataset.id, element.value);
+        refresh();
+      } catch (error) {
+        window.alert(error.message || "Could not update this listing.");
+      }
+    };
+  });
+  document.querySelectorAll(".admin-del").forEach((element) => {
+    element.onclick = () => confirmDialog(
+      "Delete this listing?",
+      "This removes the book and attached inquiries.",
+      async () => {
+        await api.adminListing(element.dataset.id, "delete");
+        refresh();
+      },
+    );
+  });
+  document.querySelectorAll(".approve-listing,.decline-listing").forEach((element) => {
+    element.onclick = async () => {
+      const action = element.classList.contains("approve-listing") ? "approve" : "decline";
+      let reason = "";
+      if (action === "decline") {
+        reason = window.prompt("Why is this listing being declined?") ?? "";
+        if (!reason.trim()) return;
+      }
+      try {
+        await api.adminListing(element.dataset.id, action, reason.trim());
+        refresh();
+      } catch (error) {
+        window.alert(error.message || "Could not review this listing.");
+      }
+    };
+  });
+}
+
+async function adminHome() {
+  let counts;
+  let listings;
+  let accounts;
+  try {
+    [counts, listings, accounts] = await Promise.all([
+      api.getCounts(),
+      api.getAdminListings(),
+      api.getAccounts(),
+    ]);
+  } catch (error) {
+    return adminLoadFailure(error);
+  }
+  const latest = listings.slice()
+    .sort((a, b) => Number(b.status === "Pending approval") - Number(a.status === "Pending approval"))
+    .slice(0, 5);
+  shell(view("admin-home", {
+    titleMarkup: pageTitle("THE LIBRARY DESK", "Behind the desk.", "Review new book submissions before they appear on the public shelf.", true),
+    accounts: counts.accounts,
+    available: counts.available,
+    pending: counts.pending,
+    sold: counts.sold,
+    pendingDisplay: String(counts.pending).padStart(2, "0"),
+    table: adminListingTable(latest, accounts),
+  }), true);
+  bindAdminListingActions(() => adminHome());
+}
+
+async function adminListings() {
+  let rows;
+  let accounts;
+  try {
+    [rows, accounts] = await Promise.all([api.getAdminListings(), api.getAccounts()]);
+  } catch (error) {
+    return adminLoadFailure(error);
+  }
+  rows.sort((a, b) => Number(b.status === "Pending approval") - Number(a.status === "Pending approval"));
+  shell(view("admin-listings-page", {
+    titleMarkup: pageTitle("THE LIBRARY DESK · REVIEW QUEUE", "Approve the next chapter.", "New and updated student listings appear here until you approve or decline them.", true),
+    pendingCount: rows.filter((book) => book.status === "Pending approval").length,
+    table: adminListingTable(rows, accounts),
+  }), true);
+  bindAdminListingActions(() => adminListings());
+}
+
+async function adminAccounts() {
+  let accounts;
+  try {
+    accounts = await api.getAccounts();
+  } catch (error) {
+    return adminLoadFailure(error);
+  }
+  const rows = accounts.map((account) => {
+    const isSelf = account.id === current()?.id;
+    const roles = ["student", "admin"].map((role) => view("option", {
+      value: role,
+      label: role === "student" ? "Student" : "Admin",
+      selected: role === account.role ? "selected" : "",
+    })).join("");
+    let actions;
+    if (isSelf) {
+      actions = view("admin-own-account");
+    } else {
+      actions = view("admin-other-account", {
+        id: account.id,
+        toggleText: account.status === "Suspended" ? "Restore" : "Suspend",
+        deleteMarkup: account.role === "admin" ? view("admin-desk-badge") : view("admin-account-delete", { id: account.id }),
+      });
+    }
+    return view("admin-account-row", {
+      name: account.name,
+      email: account.email,
+      phone: account.phone,
+      id: account.id,
+      roleDisabled: isSelf ? "disabled" : "",
+      roles,
+      status: account.status,
+      statusClass: account.status === "Suspended" ? "suspended" : "",
+      actions,
+    });
+  }).join("");
+  shell(view("admin-accounts-page", {
+    titleMarkup: pageTitle("THE LIBRARY DESK · PEOPLE", "The community ledger.", "Accounts and access, all in one place.", true),
+    rows,
+  }), true);
+  document.querySelectorAll(".account-role").forEach((element) => {
+    element.onchange = async () => {
+      try {
+        await api.adminAccountRole(element.dataset.id, element.value);
+        await adminAccounts();
+      } catch (error) {
+        window.alert(error.message || "Could not update this account role.");
+        await adminAccounts();
+      }
+    };
+  });
+  document.querySelectorAll(".suspend-account").forEach((element) => {
+    element.onclick = async () => {
+      const account = accounts.find((item) => item.id === element.dataset.id);
+      try {
+        await api.adminAccount(account.id, account.status === "Suspended" ? "restore" : "suspend");
+        await adminAccounts();
+      } catch (error) {
+        window.alert(error.message || "Could not update this account.");
+      }
+    };
+  });
+  document.querySelectorAll(".delete-account").forEach((element) => {
+    element.onclick = () => confirmDialog(
+      "Delete this account?",
+      "Accounts that still own listings or appear in inquiry history cannot be deleted.",
+      async () => {
+        await api.adminAccount(element.dataset.id, "delete");
+        await adminAccounts();
+      },
+    );
+  });
+}
+
+async function adminInquiries() {
+  const user = current();
+  let inquiries;
+  try {
+    inquiries = await api.getAdminInquiries();
+  } catch (error) {
+    return adminLoadFailure(error);
+  }
+  inquiries.sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
+  const cards = inquiries.length
+    ? inquiries.map((item) => view("admin-inquiry-card", {
+        title: item.listingTitle || "Removed listing",
+        date: date(item.createdAt),
+        message: item.message,
+        senderName: item.sender?.name || "Unknown student",
+        senderEmail: item.sender?.email || "",
+        recipientName: item.recipient?.name || "Unknown student",
+        id: item.id,
+      })).join("")
+    : view("empty-admin-inquiries");
+  shell(view("admin-inquiries-page", {
+    titleMarkup: pageTitle("THE LIBRARY DESK · MODERATION", "Messages passed along.", "Review student inquiries across the exchange and remove unwanted messages.", true),
+    inquiries: cards,
+  }), true);
+  document.querySelectorAll(".moderate-inquiry").forEach((element) => {
+    element.onclick = () => confirmDialog(
+      "Remove this inquiry?",
+      "This removes the selected message from the exchange.",
+      async () => {
+        await api.deleteInquiry(element.dataset.id, user);
+        await adminInquiries();
+      },
+    );
+  });
+}
+
+function confirmDialog(title, message, onConfirm) {
+  modal.innerHTML = view("confirm-dialog", { title, message });
+  modal.showModal();
+  modal.querySelectorAll(".modal-close,#modal-cancel").forEach((element) => {
+    element.onclick = () => modal.close();
+  });
+  modal.querySelector("#modal-confirm").onclick = async () => {
+    modal.close();
+    try {
+      await onConfirm();
+    } catch (error) {
+      window.alert(error.message || "That action could not be completed.");
+    }
+  };
+}
+
+function denied() {
+  shell(view("message-page", {
+    titleMarkup: pageTitle("STAFF ONLY", "This shelf is staff-only.", "Your student account can’t open the administrator area.", true),
+    href: url(""),
+    linkText: "Back to the open shelf",
+  }));
+}
+
+function notFound() {
+  shell(view("message-page", {
+    titleMarkup: pageTitle("PAGE NOT FOUND", "This page wandered off shelf.", "Let’s get you back to the books.", true),
+    href: url(""),
+    linkText: "Return to the shelf",
+  }));
+}
+
+async function dispatch() {
+  const hashRoute = decodeURIComponent(location.hash.replace(/^#\/?/, ""));
+  const route = hashRoute.split("?")[0];
+  const user = current();
+  if (!route || hashRoute.startsWith("?")) return catalog();
+  if (route === "signin" || route === "register") return authPage(route);
+  if (route.startsWith("book/")) return details(route.split("/")[1]);
+  if (["my-listings", "inbox", "profile"].includes(route)) {
+    if (!user) return authPage("signin");
+    if (user.role !== "student") return denied();
+    if (route === "my-listings") return myListings();
+    if (route === "inbox") return inbox();
+    return profile();
+  }
+  if (route === "listing/new" || route.startsWith("listing/edit/")) {
+    if (!user) return authPage("signin");
+    const canEditAsAdmin = user.role === "admin" && route.startsWith("listing/edit/");
+    if (user.role !== "student" && !canEditAsAdmin) return denied();
+    const listingId = route.startsWith("listing/edit/") ? route.split("/")[2] : null;
+    return listingForm(listingId);
+  }
+  if (route.startsWith("admin")) {
+    if (!user || user.role !== "admin") return denied();
+    if (route === "admin") return adminHome();
+    if (route === "admin/listings") return adminListings();
+    if (route === "admin/accounts") return adminAccounts();
+    if (route === "admin/inquiries") return adminInquiries();
+    return notFound();
+  }
+  return notFound();
+}
+
+window.addEventListener("hashchange", () => {
+  if (sessionReady) dispatch();
+});
+
+async function initializeSession() {
+  try {
+    await loadTemplates();
+  } catch (error) {
+    app.textContent = "The site could not load its page templates. Refresh to try again.";
+    console.error("Could not load frontend templates:", error.message);
+    return;
+  }
+  try {
+    setUser(await api.getCurrentSession());
+  } catch (error) {
+    setUser(null);
+    if (error.status !== 401) console.error("Could not restore the sign-in session:", error.message);
+  } finally {
+    sessionReady = true;
+    dispatch();
+  }
+}
+
+initializeSession();

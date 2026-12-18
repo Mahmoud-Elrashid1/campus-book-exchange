@@ -72,7 +72,9 @@ export async function setAdminAccountStatus(id, status) {
         "SELECT count(*)::int AS count FROM users WHERE role = 'admin' AND status = 'active'",
       );
       if (rows[0].count <= 1) {
-        const error = new Error("There must always be at least one active admin.");
+        const error = new Error(
+          "There must always be at least one active admin.",
+        );
         error.code = "LAST_ACTIVE_ADMIN";
         throw error;
       }
@@ -89,8 +91,6 @@ export async function setAdminAccountStatus(id, status) {
   });
 }
 
-// Serialize admin role changes and deletions so concurrent requests cannot
-// accidentally remove or demote the final administrator.
 async function withAdminLock(operation) {
   const client = await pool.connect();
   try {
@@ -130,7 +130,9 @@ export async function changeAdminAccountRole(id, role) {
           "SELECT count(*)::int AS count FROM users WHERE role = 'admin' AND status = 'active'",
         );
         if (activeRows[0].count <= 1) {
-          const error = new Error("There must always be at least one active admin.");
+          const error = new Error(
+            "There must always be at least one active admin.",
+          );
           error.code = "LAST_ACTIVE_ADMIN";
           throw error;
         }
@@ -171,7 +173,9 @@ export async function deleteAdminAccount(id) {
           "SELECT count(*)::int AS count FROM users WHERE role = 'admin' AND status = 'active'",
         );
         if (activeRows[0].count <= 1) {
-          const error = new Error("There must always be at least one active admin.");
+          const error = new Error(
+            "There must always be at least one active admin.",
+          );
           error.code = "LAST_ACTIVE_ADMIN";
           throw error;
         }

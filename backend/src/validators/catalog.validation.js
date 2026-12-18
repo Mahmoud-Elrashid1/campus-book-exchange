@@ -19,7 +19,6 @@ const wholeNumberPattern = /^\d+$/;
 const uuidPattern =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
-// Express gives an array when a parameter repeats (?q=a&q=b). Use the first.
 const firstValue = (value) => (Array.isArray(value) ? value[0] : value);
 const isBlank = (value) =>
   value === undefined || value === null || String(value).trim() === "";
@@ -74,12 +73,6 @@ function readChoice(value, field, choices, fallback, errors, label) {
   return match;
 }
 
-/**
- * Validates the query string of GET /api/catalog.
- * Returns { valid, data, errors } like the auth validators.
- * Parameter names match the frontend filter state: query, course, condition,
- * min, max, sort, plus page, limit and availability.
- */
 export function validateCatalogQuery(rawQuery) {
   const source =
     rawQuery && typeof rawQuery === "object" && !Array.isArray(rawQuery)
@@ -146,7 +139,6 @@ export function validateCatalogQuery(rawQuery) {
   return { valid: Object.keys(errors).length === 0, data, errors };
 }
 
-/** Validates the :id route parameter (listings use UUID primary keys). */
 export function validateListingId(rawId) {
   const id = typeof rawId === "string" ? rawId.trim() : "";
   if (!uuidPattern.test(id)) {

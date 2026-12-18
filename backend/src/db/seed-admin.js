@@ -27,7 +27,9 @@ async function seedAdmin() {
     [ADMIN_NAME, ADMIN_EMAIL, ADMIN_PHONE, passwordHash],
   );
   if (result.rowCount === 0) {
-    throw new Error("ADMIN_EMAIL belongs to a non-admin account; choose another email.");
+    throw new Error(
+      "ADMIN_EMAIL belongs to a non-admin account; choose another email.",
+    );
   }
   console.log(`Admin password set for ${ADMIN_EMAIL.toLowerCase()}.`);
 }

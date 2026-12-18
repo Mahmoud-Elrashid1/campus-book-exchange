@@ -6,7 +6,9 @@ const localDatabaseHosts = new Set(["localhost", "127.0.0.1", "::1"]);
 
 function assertLocalDevelopmentDatabase() {
   if (env.nodeEnv.toLowerCase() === "production") {
-    throw new Error("The demo administrator can only be seeded outside production.");
+    throw new Error(
+      "The demo administrator can only be seeded outside production.",
+    );
   }
 
   validateEnvironment({ requireSession: false });
@@ -23,7 +25,9 @@ function assertLocalDevelopmentDatabase() {
     !["postgres:", "postgresql:"].includes(database.protocol) ||
     !localDatabaseHosts.has(hostname)
   ) {
-    throw new Error("The demo administrator can only be seeded into localhost PostgreSQL.");
+    throw new Error(
+      "The demo administrator can only be seeded into localhost PostgreSQL.",
+    );
   }
 }
 

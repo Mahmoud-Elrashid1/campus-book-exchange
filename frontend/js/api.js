@@ -69,7 +69,10 @@ async function adminRequest(path, { method = "GET", body } = {}) {
   return result.data;
 }
 
-async function studentListingsRequest(path = "", { method = "GET", body } = {}) {
+async function studentListingsRequest(
+  path = "",
+  { method = "GET", body } = {},
+) {
   const response = await fetch(`/api/listings${path}`, {
     method,
     credentials: "same-origin",
@@ -78,7 +81,9 @@ async function studentListingsRequest(path = "", { method = "GET", body } = {}) 
   });
   const result = await response.json().catch(() => ({}));
   if (!response.ok) {
-    const error = new Error(result.error?.message || "The listing request failed.");
+    const error = new Error(
+      result.error?.message || "The listing request failed.",
+    );
     error.code = result.error?.code;
     error.fields = result.error?.fields || {};
     error.status = response.status;
@@ -137,7 +142,8 @@ function getDemoCatalog(filters = {}) {
   const availability = filters.availability || "available";
   let rows = listings.filter((book) => {
     if (availability === "sold") return book.status === "Sold";
-    if (availability === "all") return ["Available", "Sold"].includes(book.status);
+    if (availability === "all")
+      return ["Available", "Sold"].includes(book.status);
     return book.status === "Available";
   });
 
@@ -161,13 +167,18 @@ function getDemoCatalog(filters = {}) {
     rows = rows.filter((book) => book.price <= Number(filters.max));
 
   const newest = (a, b) => new Date(b.createdAt) - new Date(a.createdAt);
-  const title = (a, b) => a.title.localeCompare(b.title, undefined, { sensitivity: "base" });
+  const title = (a, b) =>
+    a.title.localeCompare(b.title, undefined, { sensitivity: "base" });
   const sort = filters.sort || "newest";
   if (sort === "oldest") rows.sort((a, b) => -newest(a, b));
-  else if (sort === "price-low") rows.sort((a, b) => a.price - b.price || newest(a, b));
-  else if (sort === "price-high") rows.sort((a, b) => b.price - a.price || newest(a, b));
-  else if (sort === "title-asc") rows.sort((a, b) => title(a, b) || newest(a, b));
-  else if (sort === "title-desc") rows.sort((a, b) => title(b, a) || newest(a, b));
+  else if (sort === "price-low")
+    rows.sort((a, b) => a.price - b.price || newest(a, b));
+  else if (sort === "price-high")
+    rows.sort((a, b) => b.price - a.price || newest(a, b));
+  else if (sort === "title-asc")
+    rows.sort((a, b) => title(a, b) || newest(a, b));
+  else if (sort === "title-desc")
+    rows.sort((a, b) => title(b, a) || newest(a, b));
   else rows.sort(newest);
 
   const limit = Math.max(1, Math.min(48, Number(filters.limit) || 12));
@@ -175,11 +186,13 @@ function getDemoCatalog(filters = {}) {
   const total = rows.length;
   const totalPages = Math.max(1, Math.ceil(total / limit));
   return {
-    books: structuredClone(rows.slice((page - 1) * limit, page * limit)).map((book) => ({
-      ...book,
-      isAvailable: book.status === "Available",
-      isDemo: true,
-    })),
+    books: structuredClone(rows.slice((page - 1) * limit, page * limit)).map(
+      (book) => ({
+        ...book,
+        isAvailable: book.status === "Available",
+        isDemo: true,
+      }),
+    ),
     meta: {
       page,
       limit,
@@ -202,14 +215,12 @@ export const api = {
     const uploaded = await uploadCloudinaryImage(file, "avatar");
     return { avatar: uploaded.url, avatarPublicId: uploaded.publicId };
   },
-  // Public catalog (real API): browse, search, filter, sort, paginate.
+
   async getCatalog(filters = {}) {
     try {
       const { data, meta } = await catalogRequest("", filters);
       if (meta?.total > 0) return { books: data, meta };
-    } catch {
-      // Keep the sample shelf available while the backend is empty or offline.
-    }
+    } catch {}
     return getDemoCatalog(filters);
   },
 
@@ -217,7 +228,6 @@ export const api = {
     return (await catalogRequest("/filters")).data;
   },
 
-  // Returns null when the book is missing or not public.
   async getCatalogBook(id) {
     try {
       return (await catalogRequest(`/${encodeURIComponent(id)}`)).data;
@@ -297,7 +307,12 @@ export const api = {
   },
 
   async createListing(data, ownerId) {
-    if (typeof ownerId === "string" && /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(ownerId)) {
+    if (
+      typeof ownerId === "string" &&
+      /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(
+        ownerId,
+      )
+    ) {
       return studentListingsRequest("", { method: "POST", body: data });
     }
     await wait(null);
@@ -398,7 +413,9 @@ export const api = {
     });
     const result = await response.json().catch(() => ({}));
     if (!response.ok) {
-      const error = new Error(result.error?.message || "Could not update profile.");
+      const error = new Error(
+        result.error?.message || "Could not update profile.",
+      );
       error.fields = result.error?.fields || {};
       throw error;
     }

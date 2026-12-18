@@ -64,11 +64,12 @@ export async function listListings(filters = {}) {
   if (filters.min !== "" && filters.min != null) add("price >= ?", filters.min);
   if (filters.max !== "" && filters.max != null) add("price <= ?", filters.max);
 
-  const sort = {
-    newest: "created_at DESC",
-    "price-low": "price ASC, created_at DESC",
-    "price-high": "price DESC, created_at DESC",
-  }[filters.sort] || "created_at DESC";
+  const sort =
+    {
+      newest: "created_at DESC",
+      "price-low": "price ASC, created_at DESC",
+      "price-high": "price DESC, created_at DESC",
+    }[filters.sort] || "created_at DESC";
 
   const where = clauses.length ? `WHERE ${clauses.join(" AND ")}` : "";
   const { rows } = await query(
@@ -198,7 +199,12 @@ export async function deleteListingAsAdmin(id) {
   return rowCount > 0;
 }
 
-export async function reviewListing(id, reviewerId, decision, declineReason = "") {
+export async function reviewListing(
+  id,
+  reviewerId,
+  decision,
+  declineReason = "",
+) {
   const nextStatus = decision === "approve" ? "available" : "declined";
   const { rows } = await query(
     `UPDATE listings

@@ -1,4 +1,7 @@
-import { createInquiry, listInquiriesForUser } from "../models/inquiries.model.js";
+import {
+  createInquiry,
+  listInquiriesForUser,
+} from "../models/inquiries.model.js";
 export async function sendInquiry(data, senderId) {
   const inquiry = await createInquiry({ ...data, senderId });
   if (!inquiry) {

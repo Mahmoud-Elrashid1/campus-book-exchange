@@ -15,8 +15,6 @@ export class CatalogServiceError extends Error {
   }
 }
 
-// The model wraps search text in %...% for ILIKE. Escape the wildcard
-// characters so a search for "100%" or "CS_301" matches literally.
 const escapeLike = (text) => (text ? text.replace(/[\\%_]/g, "\\$&") : text);
 
 const byNewest = (a, b) => new Date(b.createdAt) - new Date(a.createdAt);
@@ -32,8 +30,6 @@ const comparators = {
   "title-desc": (a, b) => byTitle(b, a) || byNewest(a, b),
 };
 
-// Public shape of a book. Internal fields (coverPublicId, reviewedAt,
-// declineReason, updatedAt) never leave the service.
 function toCatalogBook(listing) {
   return {
     id: listing.id,
@@ -65,14 +61,13 @@ function toBookDetails(listing) {
 }
 
 const bookNotFound = () =>
-  new CatalogServiceError("BOOK_NOT_FOUND", "This book could not be found.", 404);
+  new CatalogServiceError(
+    "BOOK_NOT_FOUND",
+    "This book could not be found.",
+    404,
+  );
 
 export function createCatalogService(model) {
-  /**
-   * Browse the public shelf. Only "Available" books are shown by default.
-   * availability=sold|all additionally exposes sold books; pending, hidden
-   * and declined listings are never public.
-   */
   async function browseCatalog(filters) {
     const base = {
       query: escapeLike(filters.query),
@@ -119,12 +114,6 @@ export function createCatalogService(model) {
     };
   }
 
-  /**
-   * Book details. Available books are returned normally. A sold book is still
-   * viewable (the details screen shows a "Sold" notice). Anything pending,
-   * hidden, declined or missing gets the same 404 so private listings are not
-   * revealed.
-   */
   async function getBookDetails(id) {
     const available = await model.findPublicListingDetails(id);
     if (available) return toBookDetails(available);
@@ -143,7 +132,6 @@ export function createCatalogService(model) {
     });
   }
 
-  /** Values for the filter form, derived from the books on the public shelf. */
   async function getFilterOptions() {
     const listings = await model.listListings({ sort: "newest" });
 

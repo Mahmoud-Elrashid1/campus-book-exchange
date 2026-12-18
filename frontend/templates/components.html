@@ -1,0 +1,50 @@
+<template id="page-title">
+  <div class="page-title"><p class="eyebrow">{{kicker}}</p><h1>{{{title}}}</h1>{{{descriptionMarkup}}}</div>
+</template>
+<template id="page-title-em"><div class="page-title"><p class="eyebrow">{{kicker}}</p><h1>{{before}}<em>{{emphasis}}</em>{{after}}</h1>{{{descriptionMarkup}}}</div></template>
+<template id="page-description"><p>{{{description}}}</p></template>
+<template id="cover-image"><img class="cover-art uploaded-cover" src="{{cover}}" alt="Cover of {{title}}" loading="lazy"></template>
+<template id="cover-placeholder">
+  <div class="cover-art" style="--cover:{{color}}" role="img" aria-label="Cover art placeholder for {{title}}">
+    <span class="cover-top">CAMPUS<br>EDITION</span><strong>{{initials}}</strong>
+    <span class="cover-name">{{title}}</span><span class="cover-bottom">BOOK EXCHANGE · {{course}}</span>
+  </div>
+</template>
+<template id="status-stamp"><span class="stamp stamp-{{statusClass}}">{{status}}</span></template>
+<template id="book-card">
+  <article class="book-card" style="--tilt:{{tilt}}deg">
+    <a href="{{href}}" class="card-link" aria-label="View {{title}}">{{{coverMarkup}}}<span class="punch" aria-hidden="true"></span>
+      <div class="card-body"><div class="card-course">{{course}} <span>·</span> {{isbn}}</div><h3>{{title}}</h3><p class="byline">{{author}}</p>
+        <div class="card-meta"><span class="condition-stamp">{{condition}}</span><span class="price-tag {{priceClass}}">{{priceText}}</span></div>
+        <div class="card-date">Filed {{date}}</div>
+      </div>
+    </a>
+  </article>
+</template>
+<template id="empty-catalog"><div class="empty-state"><span class="empty-doodle">⌕</span><h3>No books on this shelf yet.</h3><p>Try fewer filters, or give the search another go.</p><button class="button clear-all">Clear filters</button></div></template>
+<template id="empty-listings"><div class="empty-state"><h3>Your shelf is waiting.</h3><p>Add a book and submit it for administrator review.</p><a class="button" href="#/listing/new">＋ Add and list a book</a></div></template>
+<template id="retry-message"><section class="workspace-page"><div class="page-title"><p class="eyebrow">{{kicker}}</p><h1>{{title}}</h1><p>{{message}}</p></div><button class="button" id="retry">Try again</button></section></template>
+<template id="message-page"><section class="message-page">{{{titleMarkup}}}<a class="button" href="{{href}}">{{linkText}}</a></section></template>
+<template id="field">
+  <label class="field {{wideClass}}" for="{{name}}">{{label}}{{{hintMarkup}}}<span class="input-wrap">
+    <input id="{{name}}" name="{{name}}" type="{{type}}" {{required}} {{min}} {{autocomplete}} {{value}} {{placeholder}}>
+    {{{toggleMarkup}}}
+  </span><small class="field-error" data-error="{{name}}" aria-live="polite"></small></label>
+</template>
+<template id="field-hint"><small>{{hint}}</small></template>
+<template id="password-toggle"><button type="button" class="show-password" aria-label="Show password">Show</button></template>
+<template id="hero">
+  <section class="hero"><div class="hero-copy"><p class="eyebrow"><span class="eyebrow-mark">✳</span> THE CAMPUS BOOKSHELF</p><h1>Good books.<br><em>New chapters.</em></h1><p class="hero-intro">Pass a great read forward. Find the course book you need, from a student who’s already turned the page.</p>
+    <form class="hero-search" id="hero-search"><label class="sr-only" for="hero-q">Search by title, author, or ISBN</label>{{{searchIcon}}}<input id="hero-q" name="q" placeholder="Title, author, or ISBN"><button class="button">Find your book {{{arrowIcon}}}</button></form>
+    <div class="hero-note"><span class="underline-scribble">Free books</span> live here too. Always student to student.</div>
+  </div><div class="hero-art" aria-hidden="true"><div class="sunburst"></div><div class="hero-stack stack-one"><i></i><b>THE<br>NEXT<br>CHAPTER</b><small>READ · PASS · REPEAT</small></div><div class="hero-stack stack-two"><i></i><b>FOUND<br>ON CAMPUS</b><small>LIBRARY COPY NO. 01</small></div><div class="hero-sticker">GOOD<br>BOOKS<br>LIVE HERE</div><span class="hero-spark">✳</span></div><div class="hero-index">01 / THE OPEN SHELF</div></section>
+</template>
+<template id="filters">
+  <details class="filter-drawer" id="filter-drawer"><summary>Filter the shelf <span>＋</span></summary><form id="filter-form" class="filters">
+    <label>Course code<input name="course" placeholder="e.g. CS-301"></label><label>Condition<select name="condition"><option value="">Any condition</option>{{{conditions}}}</select></label>
+    <label>Min price<input name="min" type="number" min="0" placeholder="0"></label><label>Max price<input name="max" type="number" min="0" placeholder="Any"></label>
+    <button class="button filter-apply">Apply filters</button><button type="button" class="text-button clear-filters">Clear all</button>
+  </form></details>
+</template>
+<template id="option"><option {{selected}} value="{{value}}">{{label}}</option></template>
+<template id="confirm-dialog"><div class="modal-head"><span class="eyebrow">A QUICK CHECK</span><button class="modal-close" aria-label="Close">×</button></div><h2 id="modal-title">{{title}}</h2><p>{{message}}</p><div class="modal-actions"><button class="button danger-button" id="modal-confirm">Yes, delete</button><button class="button outline" id="modal-cancel">Keep it</button></div></template>

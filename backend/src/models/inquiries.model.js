@@ -10,10 +10,20 @@ const inquiry = (row) =>
     createdAt: row.created_at,
     listingTitle: row.listing_title,
     sender: row.sender_name
-      ? { id: row.sender_id, name: row.sender_name, email: row.sender_email, phone: row.sender_phone }
+      ? {
+          id: row.sender_id,
+          name: row.sender_name,
+          email: row.sender_email,
+          phone: row.sender_phone,
+        }
       : undefined,
     recipient: row.recipient_name
-      ? { id: row.recipient_id, name: row.recipient_name, email: row.recipient_email, phone: row.recipient_phone }
+      ? {
+          id: row.recipient_id,
+          name: row.recipient_name,
+          email: row.recipient_email,
+          phone: row.recipient_phone,
+        }
       : undefined,
   };
 

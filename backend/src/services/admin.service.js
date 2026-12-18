@@ -12,7 +12,10 @@ import {
   findListingById,
   reviewListing,
 } from "../models/listings.model.js";
-import { deleteInquiry, listInquiriesForUser } from "../models/inquiries.model.js";
+import {
+  deleteInquiry,
+  listInquiriesForUser,
+} from "../models/inquiries.model.js";
 import { findUserById } from "../models/users.model.js";
 
 export class AdminServiceError extends Error {
@@ -25,7 +28,11 @@ export class AdminServiceError extends Error {
 }
 
 const notFound = (entity) =>
-  new AdminServiceError(`${entity.toUpperCase()}_NOT_FOUND`, `${entity} not found.`, 404);
+  new AdminServiceError(
+    `${entity.toUpperCase()}_NOT_FOUND`,
+    `${entity} not found.`,
+    404,
+  );
 
 export async function getDashboardSummary() {
   return getAdminSummary();

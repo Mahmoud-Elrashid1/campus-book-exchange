@@ -1,5 +1,6 @@
 export function validateProfile(body) {
-  const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+  const uuid =
+    /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
   const errors = {};
   if (!body || typeof body !== "object" || Array.isArray(body)) {
     return {
@@ -16,7 +17,8 @@ export function validateProfile(body) {
   const name = typeof body.name === "string" ? body.name.trim() : "";
   const phone = typeof body.phone === "string" ? body.phone.trim() : "";
   const avatar = typeof body.avatar === "string" ? body.avatar : "";
-  const avatarPublicId = typeof body.avatarPublicId === "string" ? body.avatarPublicId : "";
+  const avatarPublicId =
+    typeof body.avatarPublicId === "string" ? body.avatarPublicId : "";
 
   if (name.length < 2 || name.length > 120) {
     errors.name = "Name must be between 2 and 120 characters.";

@@ -26,11 +26,13 @@ test("listing reviews require a valid decision and decline reason", () => {
     false,
   );
   assert.equal(
-    validateListingReview({ decision: "decline", reason: "  Poor condition  " }).reason,
+    validateListingReview({ decision: "decline", reason: "  Poor condition  " })
+      .reason,
     "Poor condition",
   );
   assert.equal(
-    validateListingReview({ decision: "decline", reason: "x".repeat(501) }).valid,
+    validateListingReview({ decision: "decline", reason: "x".repeat(501) })
+      .valid,
     false,
   );
 });

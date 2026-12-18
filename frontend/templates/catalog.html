@@ -1,0 +1,21 @@
+<template id="catalog-page">
+  {{{hero}}}
+  <section class="catalog-section" id="catalog"><div class="section-heading"><div><p class="eyebrow">THE OPEN SHELF <span class="eyebrow-mark">✳</span></p><h2>Find your next <em>read.</em></h2></div><p class="section-aside">Every book has a story.<br>Here’s where its next one starts.</p></div>
+    <div class="catalog-tools"><div class="result-count" id="result-count" aria-live="polite">Checking the shelves…</div><div class="tool-right">{{{filters}}}<label class="sort-label">Sort <select id="sort-select">{{{sortOptions}}}</select></label></div></div>
+    <div class="active-search" id="active-search"></div><div class="book-grid" id="book-grid" aria-live="polite"></div><div class="load-more" id="load-more"></div>
+  </section>
+</template>
+<template id="sort-option"><option value="{{value}}">{{label}}</option></template>
+<template id="catalog-search"><span>Searching for “{{query}}”</span><button class="text-button clear-query">Clear search ×</button></template>
+<template id="load-more"><button class="button outline" id="load-more-button">Load more books</button></template>
+<template id="book-detail">
+  <section class="detail-page"><a class="back-link" href="#/">← Back to the shelf</a><div class="detail-layout">{{{coverMarkup}}}<article class="detail-copy"><div class="detail-top">{{{statusMarkup}}}<span class="condition-stamp">{{condition}}</span></div><p class="detail-course">{{course}} &nbsp;·&nbsp; {{isbn}}</p><h1>{{title}}</h1><p class="detail-author">by {{author}}</p><p class="detail-price">{{price}}</p><p class="detail-description">{{description}}</p>
+    <div class="seller-card"><span class="seller-mark">{{{sellerAvatar}}}</span><div><small>ON THE OTHER SIDE OF THIS BOOK</small><b>{{sellerName}}</b><span>Filed {{date}}</span></div></div>
+    {{{contactMarkup}}}
+  </article></div></section>
+</template>
+<template id="seller-photo"><img src="{{avatar}}" alt=""></template>
+<template id="seller-initials">{{initials}}</template>
+<template id="book-notice"><div class="notice">{{message}}</div></template>
+<template id="contact-signin"><div class="contact-prompt"><h3>Interested in this book?</h3><p>Sign in to say hello to the seller and arrange a handoff.</p><a class="button" href="#/signin">Sign in to contact the seller {{{arrowIcon}}}</a></div></template>
+<template id="inquiry-form"><form class="inquiry-form" id="inquiry-form"><h3>Ask the seller</h3><label for="message">Your message</label><textarea id="message" name="message" rows="4" required maxlength="1000" placeholder="Hi! Is this still available?"></textarea><p class="form-error" id="form-error" aria-live="polite"></p><button class="button">Send inquiry {{{arrowIcon}}}</button><p class="form-success" id="form-success" aria-live="polite"></p></form></template>

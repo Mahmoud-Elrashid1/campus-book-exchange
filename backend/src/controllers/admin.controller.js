@@ -110,7 +110,11 @@ export async function updateAccountStatus(req, res, next) {
   if (!validation.valid) return sendInvalid(res, validation);
   try {
     return res.status(200).json({
-      data: await changeAdminAccountStatus(id.id, req.user.id, validation.status),
+      data: await changeAdminAccountStatus(
+        id.id,
+        req.user.id,
+        validation.status,
+      ),
     });
   } catch (error) {
     return handle(error, res, next);

@@ -8,6 +8,7 @@ import usersRoutes from "./routes/users.routes.js";
 import inquiriesRoutes from "./routes/inquiries.routes.js";
 import { requireAuth } from "./middleware/requireAuth.js";
 import { sessionMiddleware } from "./config/session.js";
+import { query } from "./config/database.js";
 
 const app = express();
 
@@ -16,8 +17,13 @@ app.set("trust proxy", 1);
 app.use(express.json({ limit: "32kb" }));
 app.use(sessionMiddleware);
 
-app.get("/api/health", (_req, res) => {
-  res.status(200).json({ data: { status: "ok" } });
+app.get("/api/health", async (_req, res, next) => {
+  try {
+    await query("SELECT 1");
+    return res.status(200).json({ data: { status: "ok", database: "ok" } });
+  } catch (error) {
+    return next(error);
+  }
 });
 
 app.use("/api/auth", authRoutes);
