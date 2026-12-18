@@ -742,10 +742,22 @@ async function profile() {
     avatarMarkup: user.avatar
       ? view("profile-avatar-image", { avatar: user.avatar, alt: "Your profile picture" })
       : escapeHtml(initials),
-    fields: formField("Full name", "name", "text", { required: true, value: user.name, autocomplete: "name", placeholder: "Your first and last name" }) +
-      formField("Phone number", "phone", "tel", { required: true, value: user.phone, autocomplete: "tel", placeholder: "e.g. 01012345678" }),
+    fields: formField("Full name", "name", "text", { required: true, value: cleanProfileName(user.name), autocomplete: "off", placeholder: "Your first and last name" }) +
+      formField("Phone number", "phone", "tel", { required: true, value: cleanProfilePhone(user.phone), autocomplete: "off", placeholder: "e.g. 01012345678" }),
     arrowIcon: icon("arrow"),
   }));
+  const nameInput = document.querySelector('#profile-form [name="name"]');
+  const phoneInput = document.querySelector('#profile-form [name="phone"]');
+  nameInput.value = cleanProfileName(user.name);
+  phoneInput.value = cleanProfilePhone(user.phone);
+  nameInput.addEventListener("input", () => {
+    const cleanValue = cleanProfileName(nameInput.value);
+    if (nameInput.value !== cleanValue) nameInput.value = cleanValue;
+  });
+  phoneInput.addEventListener("input", () => {
+    const cleanValue = cleanProfilePhone(phoneInput.value);
+    if (phoneInput.value !== cleanValue) phoneInput.value = cleanValue;
+  });
   const fileInput = document.querySelector("#avatar");
   fileInput.onchange = () => {
     const image = fileInput.files?.[0];
