@@ -64,6 +64,7 @@ async function adminRequest(path, { method = "GET", body } = {}) {
     );
     error.code = result.error?.code;
     error.status = response.status;
+    error.fields = result.error?.fields || {};
     throw error;
   }
   return result.data;
@@ -529,6 +530,15 @@ export const api = {
     return adminRequest(`/listings/${encodedId}/status`, {
       method: "PATCH",
       body: { status: action },
+    });
+  },
+  async createAdminListing(data) {
+    return adminRequest("/listings", { method: "POST", body: data });
+  },
+  async updateAdminListing(id, data) {
+    return adminRequest(`/listings/${encodeURIComponent(id)}`, {
+      method: "PATCH",
+      body: data,
     });
   },
   async getCounts() {

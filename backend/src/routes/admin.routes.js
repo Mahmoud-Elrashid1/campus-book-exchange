@@ -9,6 +9,8 @@ router.use(requireAuth, requireRole("admin"));
 
 router.get("/summary", controller.summary);
 router.get("/listings", controller.listings);
+router.post("/listings", controller.createListing);
+router.patch("/listings/:id", controller.updateListing);
 router.patch("/listings/:id/review", controller.reviewListing);
 router.patch("/listings/:id/status", controller.updateListingStatus);
 router.delete("/listings/:id", controller.deleteListing);

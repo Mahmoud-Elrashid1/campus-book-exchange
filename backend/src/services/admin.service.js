@@ -4,8 +4,10 @@ import {
   getAdminAccounts,
   getAdminListings,
   getAdminSummary,
+  createListingAsAdmin,
   setAdminAccountStatus,
   setAdminListingStatus,
+  updateListingAsAdmin,
 } from "../models/admin.model.js";
 import {
   deleteListingAsAdmin,
@@ -40,6 +42,17 @@ export async function getDashboardSummary() {
 
 export async function listAdminListings() {
   return getAdminListings();
+}
+
+export async function createAdminListing(data, adminId) {
+  return createListingAsAdmin(data, adminId);
+}
+
+export async function updateAdminListing(id, data) {
+  if (!(await findListingById(id))) throw notFound("Listing");
+  const updated = await updateListingAsAdmin(id, data);
+  if (!updated) throw notFound("Listing");
+  return updated;
 }
 
 export async function reviewAdminListing(id, adminId, decision, reason = "") {

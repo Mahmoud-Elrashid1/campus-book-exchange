@@ -53,3 +53,28 @@
 .admin-guide-steps li>p{margin:0;color:rgba(242,233,216,.8);font-size:12px;line-height:1.55}
 .admin-guide-steps li>p b{color:var(--paper)}
 @media(max-width:760px){.admin-guide-steps{grid-template-columns:1fr;gap:10px}}
+
+/* Admin book catalog and upload controls. */
+.admin-shell .main-nav a[href="#/listing/new"]{padding:8px 10px;background:var(--mustard);color:var(--ink);border:1px solid var(--mustard);font-weight:600}
+.admin-shell .main-nav a[href="#/listing/new"]:hover{background:var(--paper);border-color:var(--paper)}
+.admin-listings-toolbar{display:flex;align-items:center;justify-content:space-between;gap:20px;margin:22px 0 0;padding:16px 0;border-top:1px solid rgba(242,233,216,.3);border-bottom:1px solid rgba(242,233,216,.3)}
+.admin-listings-toolbar>div{display:grid;grid-template-columns:auto 1fr;align-items:baseline;gap:0 7px}
+.admin-listings-toolbar>div>b{color:var(--mustard);font:600 22px var(--display)}
+.admin-listings-toolbar>div>span{font-size:13px}
+.admin-listings-toolbar>div>small{grid-column:1/-1;margin-top:4px;color:rgba(242,233,216,.65);font-size:11px}
+.admin-listings-toolbar .button{flex:none;background:var(--mustard);color:var(--ink)}
+.admin-listings-table{min-width:1050px;table-layout:fixed}
+.admin-listings-table th:nth-child(1){width:30%}.admin-listings-table th:nth-child(2){width:17%}.admin-listings-table th:nth-child(3){width:10%}.admin-listings-table th:nth-child(4){width:15%}.admin-listings-table th:nth-child(5){width:28%}
+.admin-listings-table td{vertical-align:middle}
+.admin-book-cell{display:flex;align-items:center;gap:12px;min-width:0}
+.admin-book-cell>div:last-child{min-width:0}
+.admin-book-cell>div:last-child>b{font:600 15px var(--display);line-height:1.25;overflow-wrap:anywhere}
+.admin-book-cell>div:last-child>small{font-size:9px}
+.admin-book-photo,.admin-book-photo-placeholder{display:grid;place-items:center;width:43px;height:58px;flex:none;border:1px solid rgba(242,233,216,.55);background:#383228;object-fit:cover}
+.admin-book-photo-placeholder{color:var(--mustard);font:600 10px var(--mono);letter-spacing:.04em}
+.admin-listing-actions{min-width:225px}
+.admin-listing-actions .table-action{display:inline-flex;align-items:center;justify-content:center;min-height:29px;margin:3px 5px 3px 0;padding:5px 8px}
+.admin-listing-actions .admin-edit{color:var(--mustard);text-decoration:none}
+.admin-listings-table .admin-status{max-width:130px;min-height:34px;padding:5px 8px;border:1px solid rgba(242,233,216,.45);background:#29251f;color:var(--paper);font-size:11px}
+.admin-shortcuts a[href="#/listing/new"]{background:rgba(240,180,41,.08)}
+@media(max-width:760px){.admin-listings-toolbar{align-items:flex-start;flex-direction:column;padding:14px 0}.admin-listings-toolbar .button{width:100%}.admin-listings-table{min-width:1000px}}

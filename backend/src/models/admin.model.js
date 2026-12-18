@@ -26,6 +26,72 @@ export async function getAdminListings() {
   return rows.map((row) => ({ ...toListing(row), ownerName: row.owner_name }));
 }
 
+export async function createListingAsAdmin(data, adminId) {
+  const { rows } = await query(
+    `INSERT INTO listings
+       (owner_id, title, author, isbn, course, condition, description, price,
+        cover_url, cover_public_id, color, status, reviewed_by, reviewed_at)
+     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, 'available', $1, now())
+     RETURNING id, owner_id, title, author, isbn, course, condition,
+               description, price, status, cover_url, cover_public_id,
+               color, reviewed_by, reviewed_at, decline_reason,
+               created_at, updated_at`,
+    [
+      adminId,
+      data.title,
+      data.author || null,
+      data.isbn || null,
+      data.course || null,
+      data.condition,
+      data.description,
+      data.price,
+      data.cover || null,
+      data.coverPublicId || null,
+      data.color || "#E4472B",
+    ],
+  );
+  return toListing(rows[0]);
+}
+
+export async function updateListingAsAdmin(id, data) {
+  const columns = {
+    title: "title",
+    author: "author",
+    isbn: "isbn",
+    course: "course",
+    condition: "condition",
+    description: "description",
+    price: "price",
+    cover: "cover_url",
+    coverPublicId: "cover_public_id",
+  };
+  const values = [id];
+  const setters = [];
+  for (const [field, column] of Object.entries(columns)) {
+    if (!Object.hasOwn(data, field)) continue;
+    values.push(data[field] || null);
+    setters.push(`${column} = $${values.length}`);
+  }
+  if (!setters.length) return null;
+
+  const { rows } = await query(
+    `UPDATE listings
+     SET ${setters.join(", ")},
+         status = CASE WHEN status = 'declined' THEN 'pending_approval' ELSE status END,
+         reviewed_by = CASE WHEN status = 'declined' THEN NULL ELSE reviewed_by END,
+         reviewed_at = CASE WHEN status = 'declined' THEN NULL ELSE reviewed_at END,
+         decline_reason = CASE WHEN status = 'declined' THEN NULL ELSE decline_reason END,
+         updated_at = now()
+     WHERE id = $1
+     RETURNING id, owner_id, title, author, isbn, course, condition,
+               description, price, status, cover_url, cover_public_id,
+               color, reviewed_by, reviewed_at, decline_reason,
+               created_at, updated_at`,
+    values,
+  );
+  return toListing(rows[0]);
+}
+
 export async function getAdminAccounts() {
   return listUsers();
 }

@@ -10,8 +10,11 @@ import {
   removeAdminInquiry,
   removeAdminListing,
   reviewAdminListing,
+  createAdminListing,
+  updateAdminListing,
   AdminServiceError,
 } from "../services/admin.service.js";
+import { validateListingInput } from "../validators/listings.validation.js";
 import {
   validateAccountRole,
   validateAccountStatus,
@@ -48,6 +51,53 @@ export async function summary(_req, res, next) {
 export async function listings(_req, res, next) {
   try {
     return res.status(200).json({ data: await listAdminListings() });
+  } catch (error) {
+    return handle(error, res, next);
+  }
+}
+
+function invalidListing(res, validation) {
+  return res.status(400).json({
+    error: {
+      code: "VALIDATION_ERROR",
+      message: "Check the book details and try again.",
+      fields: validation.errors,
+    },
+  });
+}
+
+export async function createListing(req, res, next) {
+  const validation = validateListingInput(req.body);
+  if (!validation.valid) return invalidListing(res, validation);
+  try {
+    return res.status(201).json({
+      data: await createAdminListing(validation.data, req.user.id),
+    });
+  } catch (error) {
+    return handle(error, res, next);
+  }
+}
+
+export async function updateListing(req, res, next) {
+  const id = withId(req, res);
+  if (!id.valid) return;
+  const validation = validateListingInput(req.body, { partial: true });
+  if (!validation.valid) return invalidListing(res, validation);
+  if (
+    !Object.keys(validation.data).length ||
+    Object.hasOwn(validation.data, "status")
+  ) {
+    return res.status(400).json({
+      error: {
+        code: "VALIDATION_ERROR",
+        message: "Update book details here; change its status from the Books page.",
+      },
+    });
+  }
+  try {
+    return res.status(200).json({
+      data: await updateAdminListing(id.id, validation.data),
+    });
   } catch (error) {
     return handle(error, res, next);
   }

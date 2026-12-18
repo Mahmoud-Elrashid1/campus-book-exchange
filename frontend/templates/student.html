@@ -9,7 +9,28 @@
 <template id="review-declined"><p class="listing-review-note declined">This listing was declined. Edit it to make changes and send it for review again.</p></template>
 <template id="status-control"><label class="status-control">Status <select data-status="{{id}}">{{{options}}}</select></label></template>
 <template id="listing-form-page">
-  <section class="workspace-page listing-form-page"><a class="back-link" href="{{backHref}}">← Back to {{backLabel}}</a>{{{titleMarkup}}}<form id="listing-form" class="listing-form" novalidate><div class="form-grid">{{{fields}}}<label class="field wide upload-field"><label for="cover">Book photo <span>(optional)</span></label><div class="upload-box">{{{coverMarkup}}}<div><p>Choose a cover photo to add it to your listing.</p><input id="cover" name="coverFile" type="file" accept="image/jpeg,image/png,image/webp"><small>JPEG, PNG, or WebP · up to 2 MB.</small></div></div></label><p id="form-error" class="form-error wide" aria-live="polite"></p></div><button type="submit" class="button form-submit">{{submitText}} {{{arrowIcon}}}</button></form></section>
+  <section class="workspace-page listing-form-page">
+    <a class="back-link" href="{{backHref}}">← Back to {{backLabel}}</a>
+    {{{titleMarkup}}}
+    <form id="listing-form" class="listing-form" novalidate>
+      <div class="form-grid">
+        {{{fields}}}
+        <div class="field wide upload-field">
+          <label for="cover">Book cover image <span>(optional)</span></label>
+          <div class="upload-box">
+            {{{coverMarkup}}}
+            <div>
+              <p>Choose a cover photo. It will be uploaded to Cloudinary and saved with this listing.</p>
+              <input id="cover" name="coverFile" type="file" accept="image/jpeg,image/png,image/webp">
+              <small>JPEG, PNG, or WebP · up to 2 MB.</small>
+            </div>
+          </div>
+        </div>
+        <p id="form-error" class="form-error wide" aria-live="polite"></p>
+      </div>
+      <button type="submit" class="button form-submit">{{submitText}} {{{arrowIcon}}}</button>
+    </form>
+  </section>
 </template>
 <template id="condition-field"><label class="field" for="condition">Condition<select id="condition" name="condition" required>{{{options}}}</select><small class="field-error" data-error="condition"></small></label></template>
 <template id="textarea-field"><label class="field wide" for="description">Description<textarea id="description" name="description" rows="4" required placeholder="Any notes that will help the next reader?">{{value}}</textarea><small class="field-error" data-error="description"></small></label></template>

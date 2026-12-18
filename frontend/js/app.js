@@ -79,12 +79,15 @@ function pageTitle(kicker, title, description = "", emphasized = false) {
   const descriptionMarkup = description
     ? view("page-description", { description })
     : "";
+  const titleParts = typeof title === "string"
+    ? { before: "", emphasis: title, after: "" }
+    : title;
   return view(emphasized ? "page-title-em" : "page-title", {
     kicker,
-    title,
-    before: emphasized ? title.before : "",
-    emphasis: emphasized ? title.emphasis : "",
-    after: emphasized ? title.after : "",
+    title: typeof title === "string" ? title : "",
+    before: emphasized ? titleParts.before : "",
+    emphasis: emphasized ? titleParts.emphasis : "",
+    after: emphasized ? titleParts.after : "",
     descriptionMarkup,
   });
 }
@@ -103,9 +106,10 @@ function header() {
   if (user?.role === "admin") {
     links.push(
       { href: url("admin"), label: "Desk" },
-      { href: url("admin/listings"), label: "Catalog" },
+      { href: url("admin/listings"), label: "Books" },
+      { href: url("listing/new"), label: "Add book" },
       { href: url("admin/accounts"), label: "Accounts" },
-      { href: url("admin/inquiries"), label: "Inquiries" },
+      { href: url("admin/inquiries"), label: "Messages" },
     );
   }
   const navLinks = links.map((link) => view("nav-link", link)).join("") +
@@ -531,6 +535,7 @@ async function myListings() {
 
 async function listingForm(id) {
   const user = current();
+  const isAdmin = user.role === "admin";
   const edit = Boolean(id);
   const book = edit
     ? await api.getListing(id, user)
@@ -551,19 +556,24 @@ async function listingForm(id) {
     formField("Price (EGP)", "price", "number", { required: true, value: book.price, min: 0, placeholder: "0 means free" }),
     view("textarea-field", { value: book.description || "" }),
   ].join("");
+  const submitLabel = isAdmin
+    ? (edit ? "Save book changes" : "Add book to catalog")
+    : (edit ? "Save changes" : "Submit for approval");
   shell(view("listing-form-page", {
     backHref: url(user.role === "admin" ? "admin/listings" : "my-listings"),
     backLabel: user.role === "admin" ? "all listings" : "my shelf",
     titleMarkup: pageTitle(
-      edit ? "UPDATE YOUR LISTING" : "ADD TO THE SHELF",
-      edit ? "Make a few changes." : "Give a good book a new chapter.",
-      edit && user.role !== "admin"
+      isAdmin ? (edit ? "DESK · EDIT BOOK" : "DESK · ADD BOOK") : (edit ? "UPDATE YOUR LISTING" : "ADD TO THE SHELF"),
+      isAdmin ? (edit ? "Update the catalog." : "Add a book to the shelf.") : (edit ? "Make a few changes." : "Give a good book a new chapter."),
+      edit && !isAdmin
         ? "After you save, this listing will return to the admin review queue."
-        : edit ? "Update the listing details." : "Add the book details and submit it for administrator approval.",
+        : isAdmin
+          ? edit ? "Update its details or replace the cover image. Your changes are saved directly." : "Add the details and cover image. Admin-added books appear in the catalog immediately."
+          : edit ? "Update the listing details." : "Add the book details and submit it for administrator approval.",
     ),
     fields,
     coverMarkup: cover(book),
-    submitText: edit ? "Save changes" : "Submit for approval",
+    submitText: submitLabel,
     arrowIcon: icon("arrow"),
   }));
   const fileInput = document.querySelector("#cover");
@@ -615,7 +625,9 @@ async function listingForm(id) {
         Object.assign(data, await api.uploadBookImage(selectedImage));
         button.textContent = "Saving listing…";
       }
-      if (edit) await api.updateListing(id, data, user);
+      if (isAdmin && edit) await api.updateAdminListing(id, data);
+      else if (isAdmin) await api.createAdminListing(data);
+      else if (edit) await api.updateListing(id, data, user);
       else await api.createListing(data, user.id);
       go(user.role === "admin" ? "admin/listings" : "my-listings");
     } catch (error) {
@@ -626,7 +638,7 @@ async function listingForm(id) {
       }
     } finally {
       button.disabled = false;
-      button.innerHTML = `${edit ? "Save changes" : "Add to the shelf"} ${icon("arrow")}`;
+      button.innerHTML = `${submitLabel} ${icon("arrow")}`;
     }
   };
 }
@@ -770,6 +782,14 @@ function adminLoadFailure(error) {
 function adminListingTable(rows, accounts) {
   const tableRows = rows.map((book) => {
     const owner = accounts.find((account) => account.id === book.ownerId);
+    const titleInitials = (book.title || "Book")
+      .split(/\s+/)
+      .slice(0, 2)
+      .map((part) => part[0])
+      .join("");
+    const coverMarkup = book.cover
+      ? view("admin-book-photo", { cover: book.cover, title: book.title })
+      : view("admin-book-photo-placeholder", { initials: titleInitials });
     let actions;
     if (book.status === "Pending approval") {
       actions = view("admin-review-actions", { id: book.id });
@@ -787,6 +807,8 @@ function adminListingTable(rows, accounts) {
       rowClass: book.status === "Pending approval" ? "pending-row" : "",
       title: book.title,
       course: book.course || "",
+      coverMarkup,
+      editHref: url(`listing/edit/${encodeURIComponent(book.id)}`),
       owner: owner?.name || "Unknown",
       price: money(book.price),
       stamp: statusStamp(book.status),
@@ -853,7 +875,7 @@ async function adminHome() {
     .sort((a, b) => Number(b.status === "Pending approval") - Number(a.status === "Pending approval"))
     .slice(0, 5);
   shell(view("admin-home", {
-    titleMarkup: pageTitle("THE LIBRARY DESK", "Behind the desk.", "Review new book submissions before they appear on the public shelf.", true),
+    titleMarkup: pageTitle("THE LIBRARY DESK", "Your admin workspace.", "Add books, review student submissions, manage accounts, and moderate messages.", true),
     accounts: counts.accounts,
     available: counts.available,
     pending: counts.pending,
@@ -874,8 +896,9 @@ async function adminListings() {
   }
   rows.sort((a, b) => Number(b.status === "Pending approval") - Number(a.status === "Pending approval"));
   shell(view("admin-listings-page", {
-    titleMarkup: pageTitle("THE LIBRARY DESK · REVIEW QUEUE", "Approve the next chapter.", "New and updated student listings appear here until you approve or decline them.", true),
+    titleMarkup: pageTitle("THE LIBRARY DESK · BOOKS", "Manage the catalog.", "Add books, upload or replace cover photos, edit details, review student submissions, and update availability.", true),
     pendingCount: rows.filter((book) => book.status === "Pending approval").length,
+    pendingLabel: rows.filter((book) => book.status === "Pending approval").length === 1 ? "student book awaiting review" : "student books awaiting review",
     table: adminListingTable(rows, accounts),
   }), true);
   bindAdminListingActions(() => adminListings());
@@ -1046,8 +1069,8 @@ async function dispatch() {
   }
   if (route === "listing/new" || route.startsWith("listing/edit/")) {
     if (!user) return authPage("signin");
-    const canEditAsAdmin = user.role === "admin" && route.startsWith("listing/edit/");
-    if (user.role !== "student" && !canEditAsAdmin) return denied();
+    const canManageAsAdmin = user.role === "admin";
+    if (user.role !== "student" && !canManageAsAdmin) return denied();
     const listingId = route.startsWith("listing/edit/") ? route.split("/")[2] : null;
     return listingForm(listingId);
   }

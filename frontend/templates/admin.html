@@ -9,7 +9,8 @@
     </div>
     <div class="admin-shortcuts">
       <a href="#/admin/listings"><span>{{pendingDisplay}}</span><b>Review book submissions</b><i>→</i></a>
-      <a href="#/admin/accounts"><span>02</span><b>Manage accounts</b><i>→</i></a>
+      <a href="#/listing/new"><span>＋</span><b>Add a book to the catalog</b><i>→</i></a>
+      <a href="#/admin/accounts"><span>03</span><b>Manage people and access</b><i>→</i></a>
     </div>
     <div class="admin-latest">
       <div class="admin-section-head"><h2>Recently filed</h2><a href="#/admin/listings">All listings ↗</a></div>
@@ -21,15 +22,18 @@
 <template id="admin-listings-page">
   <section class="admin-page">
     {{{titleMarkup}}}
-    <div class="review-queue-count">{{pendingCount}} waiting for review</div>
+    <div class="admin-listings-toolbar">
+      <div><b>{{pendingCount}}</b><span> {{pendingLabel}}</span><small>Student submissions are reviewed here. Admin-added books are published immediately.</small></div>
+      <a class="button small" href="#/listing/new">＋ Add a book</a>
+    </div>
     <div class="admin-table-card">{{{table}}}</div>
   </section>
 </template>
 
 <template id="admin-listing-table">
   <div class="table-wrap">
-    <table>
-      <thead><tr><th>BOOK / COURSE</th><th>OWNER</th><th>PRICE</th><th>STATUS</th><th>ACTIONS</th></tr></thead>
+    <table class="admin-listings-table">
+      <thead><tr><th>BOOK</th><th>OWNER</th><th>PRICE</th><th>STATUS</th><th>ACTIONS</th></tr></thead>
       <tbody>{{{rows}}}</tbody>
     </table>
   </div>
@@ -37,13 +41,15 @@
 
 <template id="admin-listing-row">
   <tr class="{{rowClass}}">
-    <td><b>{{title}}</b><small>{{course}}</small></td>
+    <td><div class="admin-book-cell">{{{coverMarkup}}}<div><b>{{title}}</b><small>{{course}}</small></div></div></td>
     <td>{{owner}}</td>
     <td>{{price}}</td>
     <td>{{{stamp}}}</td>
-    <td>{{{actions}}}<button class="table-action danger admin-del" data-id="{{id}}">Delete</button></td>
+    <td class="admin-listing-actions"><a class="table-action admin-edit" href="{{editHref}}">Edit details / photo</a>{{{actions}}}<button class="table-action danger admin-del" data-id="{{id}}">Delete</button></td>
   </tr>
 </template>
+<template id="admin-book-photo"><img class="admin-book-photo" src="{{cover}}" alt="Cover of {{title}}" loading="lazy"></template>
+<template id="admin-book-photo-placeholder"><span class="admin-book-photo-placeholder" aria-hidden="true">{{initials}}</span></template>
 
 <template id="admin-review-actions">
   <button class="table-action approve-listing" data-id="{{id}}">Approve</button>

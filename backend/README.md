@@ -25,12 +25,16 @@ Set `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET`, and 
 
 The upload endpoint is `POST /api/uploads/signature`. It is mounted behind the shared session and authentication middleware in `src/app.js`.
 
+In the website, administrators use **Books → Add a book** to add catalog inventory. The same form uploads an optional cover image to Cloudinary. Student submissions remain pending until an administrator approves them; admin-created books are listed immediately.
+
 ## Administrator API
 
 Every `/api/admin` endpoint requires a valid session and the `admin` role. The current dashboard and moderation screens use these endpoints:
 
 - `GET /api/admin/summary` — account and listing totals.
 - `GET /api/admin/listings` — all listings with owner names.
+- `POST /api/admin/listings` — add a book directly to the catalog as an available listing.
+- `PATCH /api/admin/listings/:id` — edit book details or its Cloudinary cover photo. Editing a declined listing returns it to the review queue.
 - `PATCH /api/admin/listings/:id/review` — body `{ "decision": "approve" }` or `{ "decision": "decline", "reason": "..." }` for pending listings.
 - `PATCH /api/admin/listings/:id/status` — body `{ "status": "Available" | "Sold" | "Hidden" }` for approved listings.
 - `DELETE /api/admin/listings/:id` — remove a listing and its inquiries.
