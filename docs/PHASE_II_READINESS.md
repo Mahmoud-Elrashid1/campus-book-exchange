@@ -4,7 +4,7 @@ This checklist maps the current repository to the Phase II rubric. It records co
 
 | Rubric item | Repository evidence | Status / remaining work |
 | --- | --- | --- |
-| Diagrams (15) | Database migrations and feature modules provide the source model. | UML class diagrams are not in the repository. Create and include the diagrams, then check that class names and relationships match the code. |
+| Diagrams (15) | [Project documentation](PROJECT_DOCUMENTATION.md) includes a domain UML class diagram, layered architecture diagrams, and a PostgreSQL ER diagram based on the migrations. | Review the diagrams against the final code and export them to the format requested by the course if Markdown diagrams are not accepted. |
 | Data design (5) | Numbered PostgreSQL migrations define users, sessions, listings, inquiries, constraints, and indexes. | Implemented in code. |
 | UI (5) | Root `index.html` loads assets from `frontend/`; `frontend/templates/` stores page markup, while `frontend/js/` handles behavior and API calls. | Implemented in code; verify the deployed Cloudflare Pages site during the demo. |
 | Implementation (10) | Express API, PostgreSQL models, Cloudinary signing, Cloudflare Pages proxy, and Railway setup notes. | Implemented in code. Production credentials and deployment settings are external to this repository. |
